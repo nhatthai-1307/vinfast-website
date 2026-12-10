@@ -11,7 +11,7 @@ export const errorHandler = (err: any, req: Request, res: Response, next: NextFu
   if (err.name === 'CastError') {
     const message = `Không tìm thấy tài nguyên với id: ${err.value}`;
     error = new Error(message);
-    (error as any).statusCode = 444;
+    (error as any).statusCode = 404;
   }
 
   // Mongoose duplicate key

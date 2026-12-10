@@ -376,7 +376,7 @@ export const chatWithAI = async (req: Request, res: Response, next: NextFunction
     // 1. Try Google Gemini API if key exists
     if (process.env.GEMINI_API_KEY) {
       try {
-        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${process.env.GEMINI_API_KEY}`;
+        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${process.env.GEMINI_API_KEY}`;
         
         const response = await fetch(geminiUrl, {
           method: 'POST',

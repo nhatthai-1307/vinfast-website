@@ -1,14 +1,14 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ShoppingCart, ChevronDown } from 'lucide-react';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
 
 const STATUS_OPTIONS = [
-  { value: 'pending', label: 'Chờ xử lý', color: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20' },
-  { value: 'confirmed', label: 'Đã xác nhận', color: 'bg-blue-500/10 text-blue-400 border-blue-500/20' },
-  { value: 'shipping', label: 'Đang bàn giao', color: 'bg-purple-500/10 text-purple-400 border-purple-500/20' },
-  { value: 'completed', label: 'Hoàn thành', color: 'bg-green-500/10 text-green-400 border-green-500/20' },
-  { value: 'cancelled', label: 'Đã hủy', color: 'bg-red-500/10 text-red-400 border-red-500/20' },
+  { value: 'pending', label: 'Chờ xử lý', color: 'bg-amber-50 text-amber-700 border-amber-200' },
+  { value: 'confirmed', label: 'Đã xác nhận', color: 'bg-blue-50 text-blue-700 border-blue-200' },
+  { value: 'shipping', label: 'Đang bàn giao', color: 'bg-purple-50 text-purple-700 border-purple-200' },
+  { value: 'completed', label: 'Hoàn thành', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  { value: 'cancelled', label: 'Đã hủy', color: 'bg-rose-50 text-rose-700 border-rose-200' },
 ];
 
 export default function AdminOrders() {
@@ -110,7 +110,7 @@ export default function AdminOrders() {
                         <p className="text-gray-900 font-semibold">{ord.car?.name}</p>
                         <p className="text-[10px] text-gray-500">{ord.selectedColor}</p>
                       </td>
-                      <td className="px-5 py-4 text-green-400 font-bold">
+                      <td className="px-5 py-4 text-emerald-600 font-bold">
                         {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(ord.depositAmount)}
                       </td>
                       <td className="px-5 py-4 text-gray-500">

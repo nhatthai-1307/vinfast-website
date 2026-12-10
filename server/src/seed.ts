@@ -7,6 +7,8 @@ import Order from './models/Order';
 import TestDrive from './models/TestDrive';
 import Review from './models/Review';
 import Promotion from './models/Promotion';
+import Article from './models/Article';
+import Showroom from './models/Showroom';
 
 dotenv.config();
 
@@ -16,6 +18,7 @@ const carsData = [
     slug: 'vf-3',
     price: 322000000,
     batteryRentPrice: 900000,
+    rentalPricePerDay: 600000,
     category: 'Mini',
     seats: 4,
     range: 210,
@@ -75,6 +78,7 @@ const carsData = [
     slug: 'vf-5',
     price: 468000000,
     batteryRentPrice: 1600000,
+    rentalPricePerDay: 800000,
     category: 'A-SUV',
     seats: 5,
     range: 326,
@@ -133,6 +137,7 @@ const carsData = [
     slug: 'vf-6',
     price: 675000000,
     batteryRentPrice: 1800000,
+    rentalPricePerDay: 1200000,
     category: 'B-SUV',
     seats: 5,
     range: 399,
@@ -186,6 +191,7 @@ const carsData = [
     slug: 'vf-7',
     price: 850000000,
     batteryRentPrice: 2200000,
+    rentalPricePerDay: 1500000,
     category: 'C-SUV',
     seats: 5,
     range: 431,
@@ -239,6 +245,7 @@ const carsData = [
     slug: 'vf-8',
     price: 1090000000,
     batteryRentPrice: 2900000,
+    rentalPricePerDay: 1800000,
     category: 'D-SUV',
     seats: 5,
     range: 471,
@@ -292,6 +299,7 @@ const carsData = [
     slug: 'vf-9',
     price: 1560000000,
     batteryRentPrice: 3500000,
+    rentalPricePerDay: 2500000,
     category: 'E-SUV',
     seats: 7,
     range: 626,
@@ -342,6 +350,24 @@ const carsData = [
   }
 ];
 
+const locationsData = [
+  { name: 'VinFast Showroom Ocean Park', type: 'showroom', address: 'Vinhomes Ocean Park, Gia Lâm, Hà Nội', phone: '1900 23 23 89', openHours: '08:00–21:00', services: ['2 cổng 250kW, 8 cổng 60kW'], chargingPorts: 10, lat: 20.9972, lng: 105.9388, city: 'Hà Nội' },
+  { name: 'VinFast Smart City Tây Mỗ', type: 'showroom', address: 'Vincom Mega Mall Smart City, Nam Từ Liêm, HN', phone: '1900 23 23 89', openHours: '08:00–22:00', services: ['4 cổng 150kW, 12 cổng 30kW'], chargingPorts: 16, lat: 20.9762, lng: 105.7534, city: 'Hà Nội' },
+  { name: 'VinFast Showroom Times City', type: 'showroom', address: '458 Minh Khai, Hai Bà Trưng, Hà Nội', phone: '1900 23 23 89', openHours: '08:00–21:00', services: ['6 cổng nhanh 60kW'], chargingPorts: 6, lat: 21.0024, lng: 105.8612, city: 'Hà Nội' },
+  { name: 'Trạm sạc Cao tốc HN – HP (Km52)', type: 'charging-station', address: 'Trạm dừng Km52, Cao tốc Hà Nội – Hải Phòng', phone: '1900 23 23 89', openHours: '24/7', services: ['12 cổng 150kW, 4 cổng 250kW'], chargingPorts: 16, lat: 20.9438, lng: 106.3372, city: 'Hải Dương' },
+  { name: 'VinFast Showroom Landmark 81', type: 'showroom', address: 'Vincom Center Landmark 81, Q.Bình Thạnh, TP.HCM', phone: '1900 23 23 89', openHours: '09:00–22:00', services: ['6 cổng 250kW, 10 cổng 60kW'], chargingPorts: 16, lat: 10.7950, lng: 106.7218, city: 'TP.HCM' },
+  { name: 'VinFast Showroom Grand Park', type: 'showroom', address: 'Vincom Mega Mall Grand Park, Thủ Đức, TP.HCM', phone: '1900 23 23 89', openHours: '09:00–22:00', services: ['8 cổng siêu nhanh 150kW'], chargingPorts: 8, lat: 10.8548, lng: 106.7983, city: 'TP.HCM' },
+  { name: 'Trạm sạc HCM – Long Thành (Km20)', type: 'charging-station', address: 'Trạm dừng Km20, Cao tốc HCM – Long Thành, ĐNai', phone: '1900 23 23 89', openHours: '24/7', services: ['16 cổng 250kW'], chargingPorts: 16, lat: 10.8167, lng: 106.9167, city: 'TP.HCM' },
+  { name: 'Trạm sạc Gigamall Thủ Đức', type: 'charging-station', address: '240-242 Phạm Văn Đồng, Bình Thạnh, TP.HCM', phone: '1900 23 23 89', openHours: '24/7', services: ['6 cổng siêu nhanh 150kW'], chargingPorts: 6, lat: 10.8372, lng: 106.7344, city: 'TP.HCM' },
+  { name: 'Trạm sạc Aeon Mall Tân Phú', type: 'charging-station', address: 'Aeon Mall Tân Phú, 30 Bờ Bao Tân Thắng, TP.HCM', phone: '1900 23 23 89', openHours: '07:00–22:00', services: ['8 cổng 60kW, 2 cổng 150kW'], chargingPorts: 10, lat: 10.7910, lng: 106.6284, city: 'TP.HCM' },
+  { name: 'VinFast Showroom Đà Nẵng', type: 'showroom', address: '115 Nguyễn Văn Linh, Q.Hải Châu, Đà Nẵng', phone: '1900 23 23 89', openHours: '08:00–20:00', services: ['4 cổng nhanh 60kW'], chargingPorts: 4, lat: 16.0544, lng: 108.2022, city: 'Đà Nẵng' },
+  { name: 'Trạm sạc Hầm Hải Vân (Nam)', type: 'charging-station', address: 'Trạm trung chuyển Hầm Hải Vân, Liên Chiểu, ĐN', phone: '1900 23 23 89', openHours: '24/7', services: ['8 cổng siêu nhanh 150kW'], chargingPorts: 8, lat: 16.1294, lng: 108.0932, city: 'Đà Nẵng' },
+  { name: 'VinFast Showroom Vincom Huế', type: 'showroom', address: 'TTTM Vincom Huế, 50A Hùng Vương, Huế', phone: '1900 23 23 89', openHours: '09:00–21:00', services: ['4 cổng 60kW'], chargingPorts: 4, lat: 16.4637, lng: 107.5909, city: 'Huế' },
+  { name: 'Trạm sạc Nha Trang (Vinpearl)', type: 'charging-station', address: 'Khu du lịch Vinpearl, Vĩnh Nguyên, Nha Trang', phone: '1900 23 23 89', openHours: '24/7', services: ['10 cổng 150kW'], chargingPorts: 10, lat: 12.2388, lng: 109.1967, city: 'Nha Trang' },
+  { name: 'VinFast Showroom Cần Thơ', type: 'showroom', address: 'TTTM Vincom Cần Thơ, Ninh Kiều, Cần Thơ', phone: '1900 23 23 89', openHours: '09:00–21:00', services: ['6 cổng 60kW'], chargingPorts: 6, lat: 10.0341, lng: 105.7852, city: 'Cần Thơ' },
+  { name: 'Trạm sạc Cần Thơ (QL1A)', type: 'charging-station', address: 'Trạm dừng QL1A Km1973, Cần Thơ', phone: '1900 23 23 89', openHours: '24/7', services: ['8 cổng 150kW'], chargingPorts: 8, lat: 10.0519, lng: 105.7726, city: 'Cần Thơ' },
+];
+
 const seedDB = async () => {
   try {
     const connStr = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/vinfast';
@@ -355,6 +381,8 @@ const seedDB = async () => {
     await TestDrive.deleteMany();
     await Review.deleteMany();
     await Promotion.deleteMany();
+    await Article.deleteMany();
+    await Showroom.deleteMany();
 
     console.log('Cleared existing collections!');
 
@@ -365,7 +393,8 @@ const seedDB = async () => {
       password: 'admin123', // Will be hashed via pre-save hook
       role: 'admin',
       phone: '0988777999',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80'
+      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80',
+      isEmailConfirmed: true
     });
     await adminUser.save();
 
@@ -376,7 +405,8 @@ const seedDB = async () => {
       password: 'staff123',
       role: 'staff',
       phone: '0912345678',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80'
+      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80',
+      isEmailConfirmed: true
     });
     await staffUser.save();
 
@@ -387,7 +417,8 @@ const seedDB = async () => {
       password: 'user123',
       role: 'customer',
       phone: '0901234567',
-      avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&q=80'
+      avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&q=80',
+      isEmailConfirmed: true
     });
     await customerUser.save();
 
@@ -430,6 +461,63 @@ const seedDB = async () => {
       }
     ]);
     console.log('Promotions & Vouchers Seeded!');
+
+    // Seed Articles
+    await Article.create([
+      {
+        title: 'VinFast VF 3 Chính Thức Ra Mắt: Kỷ Nguyên Xe Điện Mini Tại Việt Nam',
+        slug: 'vinfast-vf-3-chinh-thuc-ra-mat',
+        excerpt: 'VinFast chính thức giới thiệu mẫu xe điện cỡ nhỏ VF 3, mang đến giải pháp di chuyển xanh, thông minh và tiết kiệm cho người dùng đô thị.',
+        content: '<p>VinFast đã chính thức ra mắt mẫu xe điện mini VF 3, một bước tiến quan trọng trong chiến lược phổ cập ô tô điện tại Việt Nam. Với thiết kế nhỏ gọn, hiện đại và mức giá dễ tiếp cận, VF 3 hứa hẹn sẽ trở thành lựa chọn hàng đầu cho những người dùng cần một phương tiện di chuyển linh hoạt trong thành phố.</p><p>Xe được trang bị nhiều tính năng an toàn và công nghệ thông minh, đảm bảo mang lại trải nghiệm lái xe an toàn và thoải mái. Việc ra mắt VF 3 cũng đánh dấu sự hoàn thiện dải sản phẩm xe điện của VinFast, bao phủ từ phân khúc mini đến SUV cỡ lớn.</p>',
+        coverImage: 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=800&q=80',
+        category: 'tin-tuc',
+        author: adminUser._id,
+        tags: ['VF 3', 'xe điện mini', 'ra mắt'],
+        isPublished: true,
+        views: 1250
+      },
+      {
+        title: 'Trạm Sạc VinFast Phủ Sóng Toàn Quốc: Cam Kết Cho Tương Lai Xanh',
+        slug: 'tram-sac-vinfast-phu-song-toan-quoc',
+        excerpt: 'Với hàng ngàn cổng sạc trên khắp cả nước, VinFast đang xóa bỏ rào cản lớn nhất của người dùng khi sử dụng xe điện, mang lại sự an tâm tuyệt đối trên mọi nẻo đường.',
+        content: '<p>Một trong những nỗ lực lớn nhất của VinFast là xây dựng hệ sinh thái xe điện toàn diện. Hệ thống trạm sạc đang được triển khai mạnh mẽ trên khắp cả nước, từ các thành phố lớn, bãi đỗ xe, trung tâm thương mại đến dọc các tuyến đường quốc lộ và cao tốc.</p><p>Với việc mở rộng mạng lưới này, người dùng hoàn toàn có thể yên tâm sử dụng xe điện cho những chuyến đi dài. Các trạm sạc siêu nhanh cũng giúp tiết kiệm thời gian đáng kể, nâng cao trải nghiệm của khách hàng.</p>',
+        coverImage: 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80',
+        category: 'su-kien',
+        author: adminUser._id,
+        tags: ['trạm sạc', 'hệ sinh thái'],
+        isPublished: true,
+        views: 890
+      },
+      {
+        title: 'Đánh Giá Chi Tiết VinFast VF 8: Chiếc SUV Điện Đáng Mua Nhất Phân Khúc D',
+        slug: 'danh-gia-chi-tiet-vinfast-vf-8',
+        excerpt: 'Cùng khám phá những tính năng nổi bật, thiết kế đẳng cấp và trải nghiệm vận hành mạnh mẽ của mẫu SUV thuần điện VinFast VF 8.',
+        content: '<p>VinFast VF 8 không chỉ gây ấn tượng bởi thiết kế tinh tế của Pininfarina mà còn bởi không gian nội thất sang trọng và các công nghệ tiên tiến được trang bị.</p><p>Trải nghiệm thực tế cho thấy VF 8 mang lại khả năng vận hành êm ái, tăng tốc mượt mà và hệ thống hỗ trợ người lái (ADAS) cực kỳ thông minh. Đây xứng đáng là một trong những chiếc xe đáng mua nhất trong phân khúc D-SUV tại thị trường Việt Nam cũng như quốc tế.</p>',
+        coverImage: 'https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=800&q=80',
+        category: 'danh-gia',
+        author: adminUser._id,
+        tags: ['VF 8', 'đánh giá xe'],
+        isPublished: true,
+        views: 2100
+      },
+      {
+        title: 'Xu Hướng Công Nghệ Pin Mới Trên Các Dòng Xe Điện VinFast',
+        slug: 'xu-huong-cong-nghe-pin-moi-xe-dien-vinfast',
+        excerpt: 'Khám phá các công nghệ pin hiện đại được VinFast áp dụng, nhằm cải thiện hiệu suất, kéo dài phạm vi di chuyển và nâng cao độ an toàn.',
+        content: '<p>Pin luôn là trái tim của xe điện, và VinFast đang không ngừng nghiên cứu, hợp tác với các đối tác hàng đầu thế giới để ứng dụng những công nghệ pin tiên tiến nhất.</p><p>Các công nghệ mới không chỉ giúp tăng mật độ năng lượng, giảm thời gian sạc mà còn đặc biệt chú trọng đến độ an toàn. Trong tương lai, sự phát triển của công nghệ pin sạc nhanh và pin thể rắn sẽ mở ra một kỷ nguyên mới cho các dòng xe điện của VinFast.</p>',
+        coverImage: 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=800&q=80',
+        category: 'cong-nghe',
+        author: adminUser._id,
+        tags: ['công nghệ', 'pin'],
+        isPublished: true,
+        views: 1540
+      }
+    ]);
+    console.log('Articles Seeded!');
+
+    // Seed Showrooms
+    await Showroom.insertMany(locationsData);
+    console.log('Showrooms Seeded!');
 
     console.log('====== ALL DATABASE SEEDING COMPLETED ======');
     process.exit(0);

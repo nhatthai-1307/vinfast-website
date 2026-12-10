@@ -40,3 +40,23 @@ export const authorize = (...roles: string[]) => {
     next();
   };
 };
+
+export const optionalProtect = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  let token;
+
+  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+    token = req.headers.authorization.split(' ')[1];
+  }
+
+  if (!token) {
+    return next();
+  }
+
+  try {
+    const decoded: any = jwt.verify(token, process.env.JWT_SECRET || 'vinfast_jwt_secret_key_2026_super_secure_32_chars');
+    req.user = await User.findById(decoded.id);
+    next();
+  } catch (error) {
+    next();
+  }
+};

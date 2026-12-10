@@ -6,12 +6,12 @@ import {
   updateRentalStatus,
   cancelRental,
 } from '../controllers/rentalController';
-import { protect, authorize } from '../middleware/auth';
+import { protect, authorize, optionalProtect } from '../middleware/auth';
 
 const router = Router();
 
 // POST /api/rentals - Create a new rental (public: guests can rent without account)
-router.post('/', createRental);
+router.post('/', optionalProtect, createRental);
 
 // GET /api/rentals/my-rentals - Get current user's rentals (private)
 router.get('/my-rentals', protect, getMyRentals);

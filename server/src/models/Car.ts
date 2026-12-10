@@ -28,6 +28,10 @@ const CarSchema = new Schema(
       type: Number,
       default: 0,
     },
+    rentalPricePerDay: {
+      type: Number,
+      default: 0,
+    },
     category: {
       type: String,
       required: true,

@@ -1,13 +1,23 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useCompareStore } from '../store/useCompareStore';
 import { useCartStore } from '../store/useCartStore';
 import { useAuthStore } from '../store/useAuthStore';
-import { BarChart3, Zap, Calendar, Heart, Share2, Shield, Battery, HelpCircle } from 'lucide-react';
+import { useLanguageStore } from '../store/useLanguageStore';
+import { BarChart3, Zap, Calendar, Heart, Share2, Shield, Battery, HelpCircle, Activity, Timer, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { motion, AnimatePresence } from 'framer-motion';
 import api from '../services/api';
+import {
+  translateCarDescription,
+  translateEngine,
+  translateChargingTime,
+  translateAdas,
+  translateColorName,
+} from '../i18n/carTranslations';
 
 export default function CarDetail() {
+  const { t, lang } = useLanguageStore();
   const { slug } = useParams();
   const navigate = useNavigate();
 
@@ -35,7 +45,11 @@ export default function CarDetail() {
   const [reviews, setReviews] = useState<any[]>([]);
   const [newRating, setNewRating] = useState(5);
   const [newComment, setNewComment] = useState('');
+  const [isFavorite, setIsFavorite] = useState(false);
   
+  // Tabs state
+  const [activeTab, setActiveTab] = useState<'specs'|'features'|'reviews'>('specs');
+
   // Zustand hook actions
   const { user } = useAuthStore();
   const addCarToCompare = useCompareStore((state) => state.addCar);
@@ -56,6 +70,12 @@ export default function CarDetail() {
         // Fetch reviews
         const reviewsRes = await api.get(`/reviews/${carData._id}`);
         setReviews(reviewsRes.data.reviews);
+
+        if (user) {
+          const favRes = await api.get('/cars/favorites');
+          const isFav = favRes.data.cars.some((c: any) => c._id === carData._id);
+          setIsFavorite(isFav);
+        }
       } catch (err) {
         console.error('Error fetching car details:', err);
         toast.error('Không tìm thấy dòng xe này');
@@ -64,21 +84,21 @@ export default function CarDetail() {
       }
     };
     fetchCarAndReviews();
-  }, [slug]);
+  }, [slug, user]);
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
 
   if (!car) {
     return (
-      <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center text-center">
-        <h2 className="text-xl font-bold text-gray-900 mb-4">Không tìm thấy xe</h2>
-        <Link to="/cars" className="btn-electric">Quay về danh sách xe</Link>
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center text-center px-4">
+        <h2 className="text-3xl font-black text-gray-900 mb-4">{t('detail.notFound')}</h2>
+        <Link to="/cars" className="bg-blue-600 text-white px-8 py-3 rounded-full font-bold">{t('detail.backToList')}</Link>
       </div>
     );
   }
@@ -93,7 +113,6 @@ export default function CarDetail() {
     if (!isDragging.current || !car.images360 || car.images360.length === 0) return;
     const diff = e.clientX - startX.current;
     
-    // Rotate every 15 pixels dragged
     if (Math.abs(diff) > 15) {
       const step = diff > 0 ? 1 : -1;
       let nextIndex = spinIndex + step;
@@ -105,11 +124,8 @@ export default function CarDetail() {
     }
   };
 
-  const handleMouseUpOrLeave = () => {
-    isDragging.current = false;
-  };
+  const handleMouseUpOrLeave = () => { isDragging.current = false; };
 
-  // Compare activation
   const handleAddToCompare = () => {
     const success = addCarToCompare(car);
     if (success) {
@@ -119,13 +135,11 @@ export default function CarDetail() {
     }
   };
 
-  // Deposit checkout activation
   const handleBookNow = () => {
     setBookingCar(car);
     navigate('/booking');
   };
 
-  // Test Drive schedule request
   const handleTestDriveSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!testDriveName || !testDrivePhone || !testDriveDate || !testDriveEmail) {
@@ -135,11 +149,7 @@ export default function CarDetail() {
 
     try {
       const res = await api.post('/test-drives', {
-        customerInfo: {
-          name: testDriveName,
-          email: testDriveEmail,
-          phone: testDrivePhone,
-        },
+        customerInfo: { name: testDriveName, email: testDriveEmail, phone: testDrivePhone },
         carId: car._id,
         date: testDriveDate,
         timeSlot: testDriveSlot,
@@ -149,32 +159,19 @@ export default function CarDetail() {
       if (res.data.success) {
         toast.success(`Đăng ký lái thử thành công! Email hẹn đã được gửi.`);
         setShowTestDriveModal(false);
-        // Clear inputs
-        setTestDriveName('');
-        setTestDriveEmail('');
-        setTestDrivePhone('');
-        setTestDriveDate('');
+        setTestDriveName(''); setTestDriveEmail(''); setTestDrivePhone(''); setTestDriveDate('');
       }
     } catch (err: any) {
       toast.error(err.response?.data?.message || 'Có lỗi xảy ra khi đăng ký');
     }
   };
 
-  // Review submission request
   const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newComment.trim()) {
-      toast.error('Vui lòng viết bình luận đánh giá');
-      return;
-    }
+    if (!newComment.trim()) { toast.error('Vui lòng viết bình luận đánh giá'); return; }
 
     try {
-      const res = await api.post('/reviews', {
-        carId: car._id,
-        rating: newRating,
-        comment: newComment,
-      });
-
+      const res = await api.post('/reviews', { carId: car._id, rating: newRating, comment: newComment });
       if (res.data.success) {
         toast.success('Đã gửi đánh giá thành công! Cảm ơn bạn.');
         setReviews([res.data.review, ...reviews]);
@@ -185,129 +182,190 @@ export default function CarDetail() {
     }
   };
 
+  const handleToggleFavorite = async () => {
+    if (!user) { toast.error('Vui lòng đăng nhập để lưu yêu thích'); return; }
+    try {
+      const res = await api.post(`/cars/${car._id}/favorite`);
+      if (res.data.success) {
+        setIsFavorite(!isFavorite);
+        toast.success(isFavorite ? 'Đã bỏ lưu yêu thích' : 'Đã thêm vào danh sách yêu thích');
+      }
+    } catch (err: any) {
+      toast.error('Có lỗi xảy ra khi lưu yêu thích');
+    }
+  };
+
+  const vnd = (v: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(v);
+
   return (
-    <div className="bg-gray-50 min-h-screen text-gray-900 pb-20">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {/* Breadcrumbs */}
-        <div className="text-xs text-gray-500 mb-6 flex gap-2">
-          <Link to="/" className="hover:underline">Trang chủ</Link> / 
-          <Link to="/cars" className="hover:underline">Dòng xe</Link> / 
-          <span className="text-gray-900">{car.name}</span>
+    <div className="bg-white min-h-screen text-gray-900 pb-20">
+      
+      {/* Top Breadcrumb & Container */}
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="text-xs text-gray-500 mb-8 flex gap-2 font-medium">
+          <Link to="/" className="hover:text-blue-600 transition-colors">{t('detail.home')}</Link> <ChevronRight className="w-3.5 h-3.5" />
+          <Link to="/cars" className="hover:text-blue-600 transition-colors">{t('detail.cars')}</Link> <ChevronRight className="w-3.5 h-3.5" />
+          <span className="text-gray-900 font-bold">{car.name}</span>
         </div>
 
-        {/* Hero Product layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">
-          {/* Left Column: Premium Interactive Spin/Gallery */}
-          <div className="space-y-6">
-            {/* Visualizer Block */}
-            <div className="relative bg-white border border-gray-100 rounded-3xl overflow-hidden h-[420px] flex items-center justify-center shadow-md">
-              {is360Mode && car.images360 && car.images360.length > 0 ? (
-                <div
-                  onMouseDown={handleMouseDown}
-                  onMouseMove={handleMouseMove}
-                  onMouseUp={handleMouseUpOrLeave}
-                  onMouseLeave={handleMouseUpOrLeave}
-                  className="w-full h-full flex flex-col items-center justify-center p-4 cursor-grab select-none active:cursor-grabbing"
-                >
-                  <img
-                    src={car.images360[spinIndex]}
-                    alt={`${car.name} rotation ${spinIndex}`}
-                    className="max-h-[300px] object-contain pointer-events-none"
-                  />
-                  <div className="absolute bottom-6 flex flex-col items-center space-y-2">
-                    <span className="text-[10px] text-blue-600 font-bold tracking-widest bg-blue-50 px-3 py-1 rounded-full uppercase">
-                      Xoay 360 độ (Kéo chuột trái để xoay)
-                    </span>
-                    <input
-                      type="range"
-                      min="0"
-                      max={car.images360.length - 1}
-                      value={spinIndex}
-                      onChange={(e) => setSpinIndex(Number(e.target.value))}
-                      className="w-48 h-1 accent-blue-600 bg-gray-100 rounded-lg appearance-none cursor-pointer"
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="w-full h-full flex items-center justify-center p-4">
-                  <img
-                    src={selectedImage}
-                    alt={car.name}
-                    className="max-h-[300px] object-contain animate-fadeIn"
-                  />
-                </div>
-              )}
+        {/* Hero Section: 2 Columns */}
+        <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-start relative">
+          
+          {/* Left Column: Image Gallery (55%) */}
+          <div className="w-full lg:w-[55%]">
+            <div className="sticky top-24">
+              <div className="bg-gray-50/50 rounded-[2rem] p-4 sm:p-8 border border-gray-100 shadow-sm relative overflow-hidden group">
+                
+                <AnimatePresence mode="wait">
+                  {is360Mode && car.images360 && car.images360.length > 0 ? (
+                    <motion.div
+                      key="360"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      onMouseDown={handleMouseDown}
+                      onMouseMove={handleMouseMove}
+                      onMouseUp={handleMouseUpOrLeave}
+                      onMouseLeave={handleMouseUpOrLeave}
+                      className="w-full aspect-[4/3] flex flex-col items-center justify-center cursor-grab active:cursor-grabbing"
+                    >
+                      <img
+                        src={car.images360[spinIndex]}
+                        alt={`${car.name} 360`}
+                        className="w-full h-full object-contain pointer-events-none drop-shadow-xl"
+                      />
+                      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center bg-white/80 backdrop-blur-md px-6 py-3 rounded-2xl shadow-lg border border-gray-100">
+                        <span className="text-[10px] text-blue-600 font-bold tracking-widest uppercase mb-2">
+                          {t('detail.drag360')}
+                        </span>
+                        <input
+                          type="range" min="0" max={car.images360.length - 1} value={spinIndex}
+                          onChange={(e) => setSpinIndex(Number(e.target.value))}
+                          className="w-48 h-1.5 accent-blue-600 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                        />
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="static"
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.4 }}
+                      className="w-full aspect-[4/3] flex items-center justify-center relative"
+                    >
+                      <img
+                        src={selectedImage}
+                        alt={car.name}
+                        className="w-full h-full object-contain drop-shadow-2xl group-hover:scale-105 transition-transform duration-700 ease-out"
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
-              {/* Mode Toggler */}
-              {car.images360 && car.images360.length > 0 && (
-                <button
-                  onClick={() => setIs360Mode(!is360Mode)}
-                  className="absolute top-4 right-4 bg-gray-50 border border-gray-200 hover:border-blue-300 text-xs px-3 py-1.5 rounded-full font-bold transition-all text-gray-900 flex items-center gap-1.5"
-                >
-                  <Share2 className="w-3.5 h-3.5 text-blue-600" />
-                  {is360Mode ? 'Xem ảnh thường' : 'Xem xoay 360°'}
-                </button>
-              )}
-            </div>
-
-            {/* Thumbnail color selector */}
-            {!is360Mode && activeColor && (
-              <div className="flex gap-3 justify-center">
-                {activeColor.images.map((img: string, idx: number) => (
+                {/* 360 Toggle */}
+                {car.images360 && car.images360.length > 0 && (
                   <button
-                    key={idx}
-                    onClick={() => setSelectedImage(img)}
-                    className={`w-16 h-12 rounded-lg overflow-hidden border transition-all ${
-                      selectedImage === img ? 'border-blue-500 shadow-sm' : 'border-gray-100 hover:border-gray-200'
-                    }`}
+                    onClick={() => setIs360Mode(!is360Mode)}
+                    className="absolute top-6 right-6 bg-white/90 backdrop-blur-md border border-gray-200 hover:border-blue-500 text-xs px-4 py-2 rounded-full font-bold transition-all text-gray-900 flex items-center gap-2 shadow-sm"
                   >
-                    <img src={img} alt="Thumb" className="w-full h-full object-cover" />
+                    <Share2 className="w-4 h-4 text-blue-600" />
+                    {is360Mode ? t('detail.viewNormal') : t('detail.view360')}
                   </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Right Column: Pricing & Purchase options */}
-          <div className="space-y-6">
-            <div>
-              <span className="text-[10px] font-bold tracking-widest text-blue-600 bg-blue-50 px-3 py-1 rounded-full uppercase">
-                Phân khúc {car.category} SUV
-              </span>
-              <h1 className="text-3xl sm:text-5xl font-extrabold text-gray-900 mt-3">{car.name}</h1>
-              <p className="text-gray-500 mt-2 text-sm leading-relaxed">{car.description}</p>
-            </div>
-
-            {/* Pricing Card */}
-            <div className="bg-white border border-gray-100 p-6 rounded-2xl space-y-4 shadow-md">
-              <div className="flex justify-between items-end">
-                <div>
-                  <p className="text-[10px] text-gray-500 uppercase">Giá xe niêm yết</p>
-                  <p className="text-3xl font-black text-blue-600">
-                    {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(car.price)}
-                  </p>
-                </div>
-                {car.batteryRentPrice > 0 && (
-                  <div className="text-right">
-                    <p className="text-[10px] text-gray-500 uppercase">Thuê pin hàng tháng</p>
-                    <p className="text-sm font-bold text-gray-900">
-                      {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(car.batteryRentPrice)} / tháng
-                    </p>
-                  </div>
                 )}
               </div>
 
-              {/* Warranty policies */}
-              <div className="flex items-center gap-3 border-t border-gray-100 pt-4 text-xs text-gray-600">
-                <Shield className="w-4 h-4 text-blue-600" />
-                <span>Bảo hành chính hãng <strong>10 năm</strong> hoặc <strong>200.000 km</strong> tùy điều kiện nào đến trước.</span>
+              {/* Thumbnails */}
+              {!is360Mode && activeColor && (
+                <div className="flex gap-3 justify-center mt-6 overflow-x-auto hide-scrollbar py-2">
+                  {activeColor.images.map((img: string, idx: number) => (
+                    <button
+                      key={idx}
+                      onClick={() => setSelectedImage(img)}
+                      className={`w-20 h-16 rounded-xl overflow-hidden border-2 transition-all flex-shrink-0 ${
+                        selectedImage === img ? 'border-blue-600 shadow-md scale-105' : 'border-gray-100 hover:border-gray-300 opacity-70 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={img} alt="Thumb" className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right Column: Info Panel (45%) */}
+          <div className="w-full lg:w-[45%] lg:sticky lg:top-24 space-y-8">
+            
+            {/* Header Info */}
+            <div>
+              <div className="flex items-center gap-3 mb-3">
+                <span className="bg-blue-50 text-blue-700 border border-blue-200/50 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+                  {car.category} SUV
+                </span>
+                {car.isNewest && (
+                  <span className="bg-gradient-to-r from-emerald-500 to-teal-400 text-white px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm">
+                    {t('detail.newlyLaunched')}
+                  </span>
+                )}
+              </div>
+              <h1 className="text-4xl sm:text-5xl font-black text-gray-900 tracking-tight leading-tight">{car.name}</h1>
+              <p className="text-gray-500 mt-4 text-base leading-relaxed">{translateCarDescription(car.slug, car.description, lang)}</p>
+            </div>
+
+            {/* Price Block */}
+            <div className="bg-gray-50/80 p-6 rounded-3xl border border-gray-100">
+              <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-1">{t('detail.listedPrice')}</p>
+              <div className="flex items-baseline gap-2">
+                <p className="text-4xl font-black text-blue-700">{vnd(car.price)}</p>
+                <span className="text-sm font-medium text-gray-500">{lang === 'vi' ? 'VNĐ' : 'VND'}</span>
+              </div>
+              {car.batteryRentPrice > 0 && (
+                <div className="mt-3 flex items-center justify-between border-t border-gray-200/60 pt-3">
+                  <span className="text-xs font-medium text-gray-500">{t('detail.batteryRentPkg')}</span>
+                  <span className="text-sm font-bold text-gray-900">{vnd(car.batteryRentPrice)} {t('detail.perMonth')}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Key Stats Grid */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="bg-white border border-gray-100 p-4 rounded-2xl flex items-start gap-3 shadow-sm">
+                <div className="p-2 bg-blue-50 rounded-lg text-blue-600"><Activity className="w-5 h-5"/></div>
+                <div>
+                  <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">{t('detail.rangeLabel')}</p>
+                  <p className="text-base font-black text-gray-900 mt-0.5">{car.range} km</p>
+                </div>
+              </div>
+              <div className="bg-white border border-gray-100 p-4 rounded-2xl flex items-start gap-3 shadow-sm">
+                <div className="p-2 bg-blue-50 rounded-lg text-blue-600"><Zap className="w-5 h-5"/></div>
+                <div>
+                  <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">{t('detail.powerLabel')}</p>
+                  <p className="text-base font-black text-gray-900 mt-0.5">{car.power || '43'} hp</p>
+                </div>
+              </div>
+              <div className="bg-white border border-gray-100 p-4 rounded-2xl flex items-start gap-3 shadow-sm">
+                <div className="p-2 bg-blue-50 rounded-lg text-blue-600"><Timer className="w-5 h-5"/></div>
+                <div>
+                  <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">{t('detail.fastChargeLabel')}</p>
+                  <p className="text-base font-black text-gray-900 mt-0.5">{car.specs?.chargingTime?.split(' ')[0] || 'N/A'}</p>
+                </div>
+              </div>
+              <div className="bg-white border border-gray-100 p-4 rounded-2xl flex items-start gap-3 shadow-sm">
+                <div className="p-2 bg-blue-50 rounded-lg text-blue-600"><Shield className="w-5 h-5"/></div>
+                <div>
+                  <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">{t('detail.seatsLabel')}</p>
+                  <p className="text-base font-black text-gray-900 mt-0.5">{car.seats} {t('home.seatsUnit')}</p>
+                </div>
               </div>
             </div>
 
-            {/* Color selection buttons */}
-            <div className="space-y-3">
-              <label className="text-xs font-bold text-gray-500 uppercase block">Chọn màu ngoại thất</label>
-              <div className="flex gap-4">
+            {/* Colors */}
+            <div className="space-y-4">
+              <label className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-2">
+                {t('detail.colorExterior')} <span className="text-gray-500 font-normal normal-case">- {translateColorName(activeColor?.name, lang)}</span>
+              </label>
+              <div className="flex flex-wrap gap-3">
                 {car.colors.map((color: any) => (
                   <button
                     key={color.name}
@@ -317,301 +375,251 @@ export default function CarDetail() {
                       setIs360Mode(false);
                     }}
                     title={color.name}
-                    className={`w-10 h-10 rounded-full border-2 transition-all flex items-center justify-center ${
-                      activeColor?.name === color.name 
-                        ? 'border-blue-500 scale-110 shadow-sm' 
-                        : 'border-transparent hover:scale-105'
+                    className={`w-12 h-12 rounded-full border-2 transition-all duration-300 relative ${
+                      activeColor?.name === color.name ? 'border-blue-600 scale-110 shadow-md' : 'border-transparent hover:scale-105 shadow-sm'
                     }`}
                     style={{ backgroundColor: color.code === '#FFFFFF' ? '#F9FAFB' : color.code }}
                   >
                     {activeColor?.name === color.name && (
-                      <span className={`w-2 h-2 rounded-full ${color.code === '#FFFFFF' ? 'bg-black' : 'bg-white'}`}></span>
+                      <CheckCircle2 className={`absolute inset-0 m-auto w-5 h-5 ${color.code === '#FFFFFF' ? 'text-gray-900' : 'text-white'}`} />
                     )}
                   </button>
                 ))}
               </div>
-              <p className="text-xs text-gray-600 italic">Màu sắc đang chọn: <strong>{activeColor?.name}</strong></p>
             </div>
 
-            {/* Main Action CTAs */}
-            <div className="flex flex-col sm:flex-row gap-4 pt-4 border-t border-gray-100">
-              <button onClick={handleBookNow} className="btn-electric flex-1 py-4 text-sm font-bold uppercase tracking-wider">
-                Đặt cọc online (Từ 10tr)
+            {/* Actions */}
+            <div className="space-y-4 pt-4 border-t border-gray-100">
+              <button onClick={handleBookNow} className="w-full bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 text-white py-4 rounded-2xl font-black uppercase tracking-wider text-sm shadow-lg shadow-blue-500/30 transition-all hover:-translate-y-1">
+                {t('detail.reserveBtn')}
               </button>
               
-              <button
-                onClick={() => setShowTestDriveModal(true)}
-                className="btn-outline border-gray-200 hover:border-blue-500 hover:bg-gray-50 text-gray-900 flex-1 py-4 text-sm font-bold uppercase tracking-wider"
-              >
-                <Calendar className="w-4 h-4 text-blue-600" /> Đăng ký lái thử
-              </button>
+              <div className="flex gap-4">
+                <button
+                  onClick={() => setShowTestDriveModal(true)}
+                  className="flex-1 bg-white border-2 border-gray-200 hover:border-blue-600 text-gray-900 hover:text-blue-600 py-3.5 rounded-2xl font-bold uppercase tracking-wider text-sm transition-all flex items-center justify-center gap-2"
+                >
+                  <Calendar className="w-4 h-4" /> {t('detail.testDriveBtn')}
+                </button>
+                <button 
+                  onClick={handleToggleFavorite}
+                  className={`px-6 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-2xl flex items-center justify-center transition-all ${isFavorite ? 'text-red-500 border-red-200 bg-red-50' : 'text-gray-500'}`}
+                >
+                  <Heart className={`w-5 h-5 ${isFavorite ? 'fill-current' : ''}`} />
+                </button>
+              </div>
             </div>
 
-            {/* Compare and share buttons */}
-            <div className="flex gap-4 text-xs text-gray-600">
-              <button
-                onClick={handleAddToCompare}
-                className="flex items-center gap-1.5 hover:text-blue-600 transition-colors"
-              >
-                <BarChart3 className="w-4 h-4" /> So sánh thông số xe
-              </button>
-              <button className="flex items-center gap-1.5 hover:text-blue-600 transition-colors">
-                <Heart className="w-4 h-4" /> Lưu yêu thích
-              </button>
-            </div>
           </div>
         </div>
-
-        {/* Technical Specs Tab */}
-        <section className="mb-16">
-          <h2 className="text-2xl font-bold text-gray-900 mb-6 border-b border-gray-100 pb-3">THÔNG SỐ KỸ THUẬT CHI TIẾT</h2>
-          <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden">
-            <table className="w-full text-left text-xs border-collapse">
-              <tbody>
-                <tr className="border-b border-gray-100">
-                  <th className="px-6 py-4 font-bold text-gray-600 w-1/3 bg-gray-50">Động cơ (Engine)</th>
-                  <td className="px-6 py-4 text-gray-900">{car.specs.engine || 'Động cơ điện'}</td>
-                </tr>
-                <tr className="border-b border-gray-100">
-                  <th className="px-6 py-4 font-bold text-gray-600 w-1/3 bg-gray-50">Loại pin</th>
-                  <td className="px-6 py-4 text-gray-900">{car.specs.batteryType || 'LFP'}</td>
-                </tr>
-                <tr className="border-b border-gray-100">
-                  <th className="px-6 py-4 font-bold text-gray-600 w-1/3 bg-gray-50">Dung lượng pin</th>
-                  <td className="px-6 py-4 text-gray-900">{car.specs.batteryCapacity || '37.23 kWh'}</td>
-                </tr>
-                <tr className="border-b border-gray-100">
-                  <th className="px-6 py-4 font-bold text-gray-600 w-1/3 bg-gray-50">Quãng đường di chuyển (Range)</th>
-                  <td className="px-6 py-4 text-gray-900 font-bold text-blue-600">{car.range} km (sau một lần sạc đầy)</td>
-                </tr>
-                <tr className="border-b border-gray-100">
-                  <th className="px-6 py-4 font-bold text-gray-600 w-1/3 bg-gray-50">Công suất cực đại</th>
-                  <td className="px-6 py-4 text-gray-900">{car.power || 43} hp (mã lực)</td>
-                </tr>
-                <tr className="border-b border-gray-100">
-                  <th className="px-6 py-4 font-bold text-gray-600 w-1/3 bg-gray-50">Mô-men xoắn</th>
-                  <td className="px-6 py-4 text-gray-900">{car.specs.torque || '135 Nm'}</td>
-                </tr>
-                <tr className="border-b border-gray-100">
-                  <th className="px-6 py-4 font-bold text-gray-600 w-1/3 bg-gray-50">Thời gian sạc nhanh</th>
-                  <td className="px-6 py-4 text-gray-900">{car.specs.chargingTime || '30 phút (10-70%)'}</td>
-                </tr>
-                <tr className="border-b border-gray-100">
-                  <th className="px-6 py-4 font-bold text-gray-600 w-1/3 bg-gray-50">Kích thước DxRxC</th>
-                  <td className="px-6 py-4 text-gray-900">{car.specs.dimensions || 'Thông số đang cập nhật'}</td>
-                </tr>
-                <tr className="border-b border-gray-100">
-                  <th className="px-6 py-4 font-bold text-gray-600 w-1/3 bg-gray-50">Số chỗ ngồi</th>
-                  <td className="px-6 py-4 text-gray-900">{car.seats} chỗ</td>
-                </tr>
-                <tr className="border-b border-gray-100">
-                  <th className="px-6 py-4 font-bold text-gray-600 w-1/3 bg-gray-50">Số túi khí an toàn</th>
-                  <td className="px-6 py-4 text-gray-900">{car.specs.airbags || 1} túi khí</td>
-                </tr>
-                <tr>
-                  <th className="px-6 py-4 font-bold text-gray-600 w-1/3 bg-gray-50">Hệ thống trợ lái ADAS thông minh</th>
-                  <td className="px-6 py-4 text-gray-900 text-xs">
-                    <div className="flex flex-wrap gap-2">
-                      {car.specs.adas && car.specs.adas.map((feature: string, idx: number) => (
-                        <span key={idx} className="bg-blue-50 text-blue-400 px-2.5 py-1 rounded-md text-[10px] font-medium border border-vinfast-blue/20">
-                          {feature}
-                        </span>
-                      )) || 'Cơ bản'}
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        {/* Reviews Section */}
-        <section className="space-y-6">
-          <h2 className="text-2xl font-bold text-gray-900 border-b border-gray-100 pb-3">ĐÁNH GIÁ TỪ CỘNG ĐỒNG SỬ DỤNG ({reviews.length})</h2>
-          
-          {/* Write a review (Only if logged in) */}
-          {user ? (
-            <form onSubmit={handleReviewSubmit} className="bg-white border border-gray-100 p-6 rounded-2xl space-y-4 shadow-md">
-              <h3 className="font-bold text-gray-900 text-sm">GỬI ĐÁNH GIÁ CỦA BẠN</h3>
-              
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-gray-600">Đánh giá sao:</span>
-                <div className="flex gap-1.5">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setNewRating(star)}
-                      className={`text-xl focus:outline-none ${newRating >= star ? 'text-yellow-400' : 'text-gray-400'}`}
-                    >
-                      ★
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <textarea
-                  rows={4}
-                  value={newComment}
-                  onChange={(e) => setNewComment(e.target.value)}
-                  placeholder="Hãy chia sẻ trải nghiệm thực tế về mức tiêu thụ điện, sạc pin, nội thất hoặc dịch vụ bảo hành của xe..."
-                  className="w-full bg-gray-50 border border-gray-100 focus:border-blue-300 text-xs text-gray-900 p-3 rounded-lg focus:outline-none"
-                />
-              </div>
-
-              <button type="submit" className="btn-electric py-2.5 px-6 text-xs font-bold">
-                Gửi bình luận
-              </button>
-            </form>
-          ) : (
-            <div className="bg-gray-50 border border-gray-200 p-4 rounded-xl text-center text-xs text-gray-500">
-              Bạn vui lòng <Link to="/login" className="text-blue-600 hover:underline font-bold">đăng nhập</Link> để viết đánh giá cho dòng xe này.
-            </div>
-          )}
-
-          {/* Reviews list */}
-          <div className="space-y-4">
-            {reviews.length === 0 ? (
-              <p className="text-xs text-gray-500">Chưa có đánh giá nào cho dòng xe này. Hãy là người đầu tiên!</p>
-            ) : (
-              reviews.map((rev) => (
-                <div key={rev._id} className="bg-gray-50 border border-gray-200 p-5 rounded-xl space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={rev.user?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80'}
-                        alt={rev.user?.name}
-                        className="w-8 h-8 rounded-full"
-                      />
-                      <div>
-                        <p className="text-xs font-bold text-gray-900">{rev.user?.name || 'Khách hàng ẩn danh'}</p>
-                        <p className="text-[9px] text-gray-400">{new Date(rev.createdAt).toLocaleDateString('vi-VN')}</p>
-                      </div>
-                    </div>
-                    <div className="flex gap-0.5 text-yellow-400 text-xs">
-                      {Array.from({ length: rev.rating }).map((_, i) => (
-                        <span key={i}>★</span>
-                      ))}
-                    </div>
-                  </div>
-                  <p className="text-xs text-gray-600 leading-relaxed italic">
-                    "{rev.comment}"
-                  </p>
-                </div>
-              ))
-            )}
-          </div>
-        </section>
       </div>
 
-      {/* Test Drive Scheduling Overlay Modal */}
-      {showTestDriveModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white border border-gray-200 w-full max-w-lg rounded-2xl shadow-md overflow-hidden p-6 space-y-6 animate-fadeIn text-gray-900">
-            <div className="flex justify-between items-center border-b border-gray-100 pb-3">
-              <h3 className="font-bold text-base text-blue-600">ĐĂNG KÝ HẸN LÁI THỬ XE</h3>
-              <button onClick={() => setShowTestDriveModal(false)} className="text-gray-500 hover:text-gray-900">✕</button>
-            </div>
-
-            <form onSubmit={handleTestDriveSubmit} className="space-y-4">
-              <div className="space-y-1">
-                <label className="text-[10px] text-gray-500 font-bold block uppercase">Họ và tên khách hàng</label>
-                <input
-                  type="text"
-                  required
-                  value={testDriveName}
-                  onChange={(e) => setTestDriveName(e.target.value)}
-                  placeholder="Ví dụ: Trần Văn A"
-                  className="w-full bg-gray-50 border border-gray-100 rounded-lg px-3 py-2 text-xs text-gray-900 placeholder-gray-400 focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[10px] text-gray-500 font-bold block uppercase">Số điện thoại</label>
-                  <input
-                    type="tel"
-                    required
-                    value={testDrivePhone}
-                    onChange={(e) => setTestDrivePhone(e.target.value)}
-                    placeholder="Ví dụ: 0912345678"
-                    className="w-full bg-gray-50 border border-gray-100 rounded-lg px-3 py-2 text-xs text-gray-900 placeholder-gray-400 focus:outline-none"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[10px] text-gray-500 font-bold block uppercase">Email liên hệ</label>
-                  <input
-                    type="email"
-                    required
-                    value={testDriveEmail}
-                    onChange={(e) => setTestDriveEmail(e.target.value)}
-                    placeholder="Ví dụ: user@gmail.com"
-                    className="w-full bg-gray-50 border border-gray-100 rounded-lg px-3 py-2 text-xs text-gray-900 placeholder-gray-400 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[10px] text-gray-500 font-bold block uppercase">Ngày hẹn</label>
-                  <input
-                    type="date"
-                    required
-                    value={testDriveDate}
-                    onChange={(e) => setTestDriveDate(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-100 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-[10px] text-gray-500 font-bold block uppercase">Khung giờ sạc</label>
-                  <select
-                    value={testDriveSlot}
-                    onChange={(e) => setTestDriveSlot(e.target.value)}
-                    className="w-full bg-gray-50 border border-gray-100 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none"
-                  >
-                    <option value="08:00 - 10:00">08:00 - 10:00</option>
-                    <option value="10:00 - 12:00">10:00 - 12:00</option>
-                    <option value="14:00 - 16:00">14:00 - 16:00</option>
-                    <option value="16:00 - 18:00">16:00 - 18:00</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[10px] text-gray-500 font-bold block uppercase">Showroom tiếp nhận</label>
-                <select
-                  value={testDriveShowroom}
-                  onChange={(e) => setTestDriveShowroom(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-100 rounded-lg px-3 py-2 text-xs text-gray-900 focus:outline-none"
-                >
-                  <option value="VinFast Showroom Ocean Park, Hà Nội">VinFast Showroom Ocean Park, Hà Nội</option>
-                  <option value="VinFast Showroom Smart City, Hà Nội">VinFast Showroom Smart City, Hà Nội</option>
-                  <option value="VinFast Showroom Landmark 81, TP.HCM">VinFast Showroom Landmark 81, TP.HCM</option>
-                  <option value="VinFast Showroom Nguyễn Văn Linh, Đà Nẵng">VinFast Showroom Nguyễn Văn Linh, Đà Nẵng</option>
-                </select>
-              </div>
-
-              <p className="text-[10px] text-red-400 italic">
-                * Quý khách lưu ý mang theo bằng lái xe ô tô (hạng B1 hoặc B2) còn thời hạn khi đến tham gia lái thử.
-              </p>
-
-              <div className="flex gap-4 pt-4">
-                <button type="submit" className="btn-electric flex-1 py-2.5 text-xs font-bold uppercase">
-                  Gửi yêu cầu hẹn
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowTestDriveModal(false)}
-                  className="bg-gray-50 border border-gray-200 hover:bg-gray-100 px-5 rounded-lg text-xs font-bold"
-                >
-                  Hủy bỏ
-                </button>
-              </div>
-            </form>
-          </div>
+      {/* Tabs Section */}
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 mt-20">
+        <div className="border-b border-gray-200 flex gap-8 overflow-x-auto hide-scrollbar">
+          {[
+            { id: 'specs', label: t('detail.specs') },
+            { id: 'features', label: t('detail.equipment') },
+            { id: 'reviews', label: `${t('detail.reviews')} (${reviews.length})` }
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`pb-4 text-sm font-bold uppercase tracking-wider whitespace-nowrap transition-colors relative ${
+                activeTab === tab.id ? 'text-blue-600' : 'text-gray-500 hover:text-gray-900'
+              }`}
+            >
+              {tab.label}
+              {activeTab === tab.id && (
+                <motion.div layoutId="activeTab" className="absolute bottom-0 left-0 right-0 h-1 bg-blue-600 rounded-t-full" />
+              )}
+            </button>
+          ))}
         </div>
-      )}
+
+        <div className="py-10 min-h-[400px]">
+          <AnimatePresence mode="wait">
+            
+            {activeTab === 'specs' && (
+              <motion.div key="specs" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="grid md:grid-cols-2 gap-8">
+                <div className="bg-gray-50 rounded-3xl p-6 md:p-8">
+                  <h3 className="text-lg font-black text-gray-900 mb-6">{t('detail.enginePerf')}</h3>
+                  <div className="space-y-4">
+                    {[
+                      { label: t('detail.engine'), val: translateEngine(car.specs?.engine, lang) },
+                      { label: t('detail.maxPower'), val: `${car.power || 43} hp` },
+                      { label: t('detail.maxTorque'), val: car.specs?.torque || '135 Nm' },
+                      { label: t('home.range'), val: `${car.range} km` },
+                      { label: t('detail.batteryType'), val: car.specs?.batteryType || 'LFP' },
+                      { label: t('detail.batteryCapacity'), val: car.specs?.batteryCapacity || '37.23 kWh' },
+                      { label: t('detail.fastChargeTime'), val: translateChargingTime(car.specs?.chargingTime, lang) },
+                    ].map((item, i) => (
+                      <div key={i} className="flex justify-between items-center border-b border-gray-200/60 pb-3">
+                        <span className="text-gray-500 text-sm">{item.label}</span>
+                        <span className="text-gray-900 font-bold text-sm text-right">{item.val}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="bg-gray-50 rounded-3xl p-6 md:p-8">
+                  <h3 className="text-lg font-black text-gray-900 mb-6">{t('detail.dimensionsDesign')}</h3>
+                  <div className="space-y-4">
+                    {[
+                      { label: t('detail.dimensions'), val: car.specs?.dimensions || t('detail.updating') },
+                      { label: t('compare.seats'), val: `${car.seats} ${t('home.seatsUnit')}` },
+                      { label: t('detail.wheels'), val: car.specs?.wheels || t('detail.alloyWheels') },
+                      { label: t('detail.groundClearance'), val: car.specs?.groundClearance || t('detail.updating') },
+                    ].map((item, i) => (
+                      <div key={i} className="flex justify-between items-center border-b border-gray-200/60 pb-3">
+                        <span className="text-gray-500 text-sm">{item.label}</span>
+                        <span className="text-gray-900 font-bold text-sm text-right">{item.val}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {activeTab === 'features' && (
+              <motion.div key="features" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="bg-gray-50 rounded-3xl p-6 md:p-8">
+                <h3 className="text-lg font-black text-gray-900 mb-6">{t('detail.adasTitle')}</h3>
+                <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-6">
+                  {car.specs?.adas?.map((feature: string, idx: number) => (
+                    <div key={idx} className="flex items-start gap-3 bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
+                      <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
+                      <span className="text-sm font-medium text-gray-800">{translateAdas(feature, lang)}</span>
+                    </div>
+                  )) || (
+                    <p className="text-gray-500 col-span-full">{t('detail.noAdasInfo')}</p>
+                  )}
+                </div>
+              </motion.div>
+            )}
+
+            {activeTab === 'reviews' && (
+              <motion.div key="reviews" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="max-w-3xl mx-auto">
+                {/* Form */}
+                {user ? (
+                  <form onSubmit={handleReviewSubmit} className="bg-white border border-gray-100 p-8 rounded-3xl shadow-sm mb-10">
+                    <h3 className="font-black text-gray-900 text-lg mb-4">{t('detail.submitYourReview')}</h3>
+                    <div className="flex items-center gap-4 mb-6">
+                      <span className="text-sm font-bold text-gray-500">{t('detail.ratingQuality')}</span>
+                      <div className="flex gap-2">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button key={star} type="button" onClick={() => setNewRating(star)} className={`text-2xl transition-transform hover:scale-110 focus:outline-none ${newRating >= star ? 'text-yellow-400' : 'text-gray-200'}`}>
+                            ★
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <textarea
+                      rows={4} value={newComment} onChange={(e) => setNewComment(e.target.value)}
+                      placeholder={t('detail.shareExperience')}
+                      className="w-full bg-gray-50 border border-gray-200 rounded-2xl p-4 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all resize-none mb-4"
+                    />
+                    <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-xl transition-colors">
+                      {t('detail.submitReview')}
+                    </button>
+                  </form>
+                ) : (
+                  <div className="bg-blue-50/50 border border-blue-100 p-6 rounded-3xl text-center mb-10">
+                    <p className="text-sm text-gray-600">
+                      {t('detail.loginToReview')} <Link to="/login" className="text-blue-600 font-bold hover:underline">{t('detail.loginLink')}</Link> {t('detail.toWriteReview')}
+                    </p>
+                  </div>
+                )}
+
+                {/* List */}
+                <div className="space-y-6">
+                  {reviews.length === 0 ? (
+                    <div className="text-center text-gray-500 py-10">{t('detail.noReviews')}</div>
+                  ) : (
+                    reviews.map((rev) => (
+                      <div key={rev._id} className="bg-white border border-gray-100 p-6 rounded-3xl shadow-sm">
+                        <div className="flex justify-between items-start mb-4">
+                          <div className="flex items-center gap-4">
+                            <img src={rev.user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=Felix'} alt="avatar" className="w-12 h-12 rounded-full bg-gray-100" />
+                            <div>
+                              <p className="font-bold text-gray-900">{rev.user?.name || t('detail.customerDefault')}</p>
+                              <p className="text-xs text-gray-400">{new Date(rev.createdAt).toLocaleDateString('vi-VN')}</p>
+                            </div>
+                          </div>
+                          <div className="flex text-yellow-400 text-sm">
+                            {Array.from({ length: rev.rating }).map((_, i) => <span key={i}>★</span>)}
+                          </div>
+                        </div>
+                        <p className="text-gray-600 text-sm leading-relaxed">{rev.comment}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </motion.div>
+            )}
+
+          </AnimatePresence>
+        </div>
+      </div>
+
+      {/* Test Drive Modal */}
+      <AnimatePresence>
+        {showTestDriveModal && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-gray-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="bg-white w-full max-w-lg rounded-[2rem] shadow-2xl overflow-hidden">
+              <div className="bg-gray-50 px-8 py-6 border-b border-gray-100 flex justify-between items-center">
+                <h3 className="font-black text-xl text-gray-900">{t('testdrive.modalTitle')}</h3>
+                <button onClick={() => setShowTestDriveModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-white border border-gray-200 text-gray-500 hover:text-gray-900 hover:border-gray-400 transition-colors">✕</button>
+              </div>
+              <div className="p-8">
+                <form onSubmit={handleTestDriveSubmit} className="space-y-5">
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">{t('auth.fullName')}</label>
+                    <input type="text" required value={testDriveName} onChange={(e) => setTestDriveName(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-5">
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">{t('auth.phone')}</label>
+                      <input type="tel" required value={testDrivePhone} onChange={(e) => setTestDrivePhone(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">{t('auth.email')}</label>
+                      <input type="email" required value={testDriveEmail} onChange={(e) => setTestDriveEmail(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-5">
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">{t('testdrive.date')}</label>
+                      <input type="date" required value={testDriveDate} onChange={(e) => setTestDriveDate(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">{t('testdrive.timeSlot')}</label>
+                      <select value={testDriveSlot} onChange={(e) => setTestDriveSlot(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all">
+                        <option value="08:00 - 10:00">08:00 - 10:00</option>
+                        <option value="10:00 - 12:00">10:00 - 12:00</option>
+                        <option value="14:00 - 16:00">14:00 - 16:00</option>
+                        <option value="16:00 - 18:00">16:00 - 18:00</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">{t('testdrive.showroom')}</label>
+                    <select value={testDriveShowroom} onChange={(e) => setTestDriveShowroom(e.target.value)} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all">
+                      <option value="VinFast Showroom Ocean Park, Hà Nội">VinFast Showroom Ocean Park, Hà Nội</option>
+                      <option value="VinFast Showroom Smart City, Hà Nội">VinFast Showroom Smart City, Hà Nội</option>
+                      <option value="VinFast Showroom Landmark 81, TP.HCM">VinFast Showroom Landmark 81, TP.HCM</option>
+                      <option value="VinFast Showroom Nguyễn Văn Linh, Đà Nẵng">VinFast Showroom Nguyễn Văn Linh, Đà Nẵng</option>
+                    </select>
+                  </div>
+                  
+                  <div className="pt-4 flex gap-4">
+                    <button type="submit" className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3.5 rounded-xl font-bold transition-colors">{t('testdrive.submit')}</button>
+                    <button type="button" onClick={() => setShowTestDriveModal(false)} className="px-8 bg-white border border-gray-200 hover:bg-gray-50 py-3.5 rounded-xl font-bold transition-colors">{t('testdrive.cancel')}</button>
+                  </div>
+                </form>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

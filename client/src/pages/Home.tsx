@@ -1,16 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   ShieldCheck, Zap, Fuel, Compass, ChevronRight,
-  Calculator, Star, ArrowRight, BadgeCheck, Leaf
+  Calculator, Star, ArrowRight, BadgeCheck, Leaf, Sparkles, Award
 } from 'lucide-react';
 import api from '../services/api';
+import { useLanguageStore } from '../store/useLanguageStore';
+import { translateCarDescription } from '../i18n/carTranslations';
 
 export default function Home() {
+  const { t, lang } = useLanguageStore();
+  const shouldReduceMotion = useReducedMotion();
   const [featuredCars, setFeaturedCars] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [carPrice, setCarPrice] = useState(468000000);
+  const [carPrice, setCarPrice] = useState(850000000);
   const [prepaidPercent, setPrepaidPercent] = useState(20);
   const [loanMonths, setLoanMonths] = useState(60);
   const interestRate = 0.08;
@@ -29,337 +33,558 @@ export default function Home() {
   const vnd = (v: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(v);
 
   const values = [
-    { icon: ShieldCheck, title: 'Bảo Hành 10 Năm',   desc: 'Cam kết bảo hành dài hạn nhất phân khúc.',        bg: 'bg-blue-50',   ic: 'text-blue-600'   },
-    { icon: Zap,         title: 'Trạm Sạc Phủ Khắp', desc: 'Hơn 150.000 cổng sạc trên 63 tỉnh thành.',       bg: 'bg-sky-50',    ic: 'text-sky-600'    },
-    { icon: Fuel,        title: 'Thuê Pin Độc Đáo',   desc: 'Giảm giá thành xe, bảo dưỡng pin trọn đời.',     bg: 'bg-indigo-50', ic: 'text-indigo-600' },
-    { icon: Compass,     title: 'ADAS Cực Đỉnh',      desc: 'Hệ thống hỗ trợ lái tự động cấp độ 2.',          bg: 'bg-violet-50', ic: 'text-violet-600' },
+    { icon: ShieldCheck, title: t('home.val1Title'), desc: t('home.val1Desc'), bg: 'bg-blue-50 text-blue-700 border border-blue-200' },
+    { icon: Zap, title: t('home.val2Title'), desc: t('home.val2Desc'), bg: 'bg-sky-50 text-sky-700 border border-sky-200' },
+    { icon: Fuel, title: t('home.val3Title'), desc: t('home.val3Desc'), bg: 'bg-emerald-50 text-emerald-700 border border-emerald-200' },
+    { icon: Compass, title: t('home.val4Title'), desc: t('home.val4Desc'), bg: 'bg-indigo-50 text-indigo-700 border border-indigo-200' },
   ];
 
   const testimonials = [
-    { stars: 5, name: 'Anh Nguyễn Hoàng Nam', role: 'Chủ xe VF 3 — Hà Nội',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80',
-      text: '"Xe đi phố nhỏ gọn, thiết kế thể thao không chê vào đâu. Sạc pin 30 phút thoải mái đi cả tuần."' },
-    { stars: 5, name: 'Chị Phạm Minh Hằng', role: 'Chủ xe VF 8 — TP.HCM',
-      avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=100&q=80',
-      text: '"VF 8 là bạn đồng hành đắc lực cho chuyến du lịch xa. Tự lái giữ khoảng cách an toàn rất tốt."' },
-    { stars: 5, name: 'Anh Trần Tiến Dũng', role: 'Chủ xe VF 5 — Đà Nẵng',
-      avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&q=80',
-      text: '"Chi phí vận hành siêu tiết kiệm, không lo khói bụi. Tôi đã bỏ hẳn xe xăng."' },
+    {
+      stars: 5, name: 'Nguyễn Hoàng Nam', role: t('home.test1Role'),
+      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80',
+      text: t('home.test1Text')
+    },
+    {
+      stars: 5, name: 'Phạm Minh Hằng', role: t('home.test2Role'),
+      avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=120&q=80',
+      text: t('home.test2Text')
+    },
+    {
+      stars: 5, name: 'Trần Tiến Dũng', role: t('home.test3Role'),
+      avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=120&q=80',
+      text: t('home.test3Text')
+    },
   ];
 
+  const staggerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: { staggerChildren: 0.12 }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: 'easeOut' } }
+  };
+
   return (
-    <div style={{ backgroundColor: '#F5F6FA' }}>
+    <div className="font-sans text-slate-800 bg-[#F8FAFC] overflow-x-hidden selection:bg-blue-600 selection:text-white">
 
-      {/* ═══ HERO ═══ */}
-      <section className="relative overflow-hidden">
-        {/* Gradient background */}
-        <div className="absolute inset-0 hero-gradient" />
-        {/* Dot pattern overlay */}
-        <div className="absolute inset-0 dot-pattern opacity-40" />
-        {/* Color blobs */}
-        <div className="absolute top-20 right-1/4 w-96 h-96 bg-blue-200/30 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/4 w-72 h-72 bg-sky-200/30 rounded-full blur-3xl pointer-events-none" />
+      {/* ══════════════════════════════════════════════════════
+          1. HERO SECTION (Luxury Light Stage)
+      ══════════════════════════════════════════════════════ */}
+      <section className="relative min-h-[calc(100vh-4rem)] flex flex-col justify-center overflow-hidden bg-gradient-to-b from-[#EDF5FF] via-[#F4F9FF] to-[#F8FAFC] pt-8 pb-16">
+        
+        {/* Soft Ambient Radial Lights */}
+        <div className="absolute top-12 left-1/2 -translate-x-1/2 w-[750px] h-[450px] bg-gradient-to-tr from-blue-200/40 via-sky-200/30 to-transparent blur-[120px] pointer-events-none rounded-full" />
+        <div className="absolute top-1/3 -right-20 w-[400px] h-[400px] bg-indigo-100/50 blur-[100px] pointer-events-none rounded-full" />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-20">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+          <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            
+            {/* Left Content */}
+            <motion.div
+              variants={staggerVariants}
+              initial="hidden"
+              animate="visible"
+              className="lg:col-span-6 space-y-6 text-center lg:text-left"
+            >
+              {/* Badge */}
+              <motion.div variants={itemVariants} className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-100/80 border border-blue-200 text-blue-700 shadow-sm">
+                <Sparkles className="w-4 h-4 text-blue-600" />
+                <span className="text-xs font-bold uppercase tracking-wider">{t('home.heroBadge')}</span>
+              </motion.div>
 
-            {/* Left */}
-            <motion.div initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.7 }} className="space-y-8">
-              <div className="flex items-center gap-2">
-                <span className="section-badge">
-                  <Leaf className="w-3 h-3" /> Kiến Tạo Tương Lai Xanh
+              {/* Main Headline */}
+              <motion.h1 variants={itemVariants} className="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 leading-[1.14] tracking-tight">
+                {t('home.heroTitle1')}<br />
+                <span className="bg-gradient-to-r from-[#0F3B8C] via-[#1D4ED8] to-[#0284C7] bg-clip-text text-transparent">
+                  {t('home.heroTitle2')}
                 </span>
-              </div>
+              </motion.h1>
 
-              <h1 className="text-5xl sm:text-6xl font-black text-[#1A1D23] leading-[1.1] tracking-tight">
-                Thế Hệ Ô Tô<br />
-                <span className="bg-gradient-to-r from-blue-600 via-blue-500 to-sky-400 bg-clip-text text-transparent">
-                  Điện VinFast
-                </span>
-              </h1>
+              {/* Subtitle */}
+              <motion.p variants={itemVariants} className="text-base sm:text-lg text-slate-600 max-w-xl mx-auto lg:mx-0 leading-relaxed font-normal">
+                {t('home.heroSubtitle')}
+              </motion.p>
 
-              <p className="text-lg text-[#6B7280] leading-relaxed max-w-lg">
-                Trải nghiệm công nghệ ADAS thông minh, trợ lý ảo tiếng Việt và bảo hành 10 năm vượt trội — thương hiệu Việt tự hào toàn cầu.
-              </p>
-
-              <div className="flex flex-wrap gap-3">
-                <Link to="/cars" className="btn-primary text-base px-7 py-3.5">
-                  Khám Phá Dòng Xe <ArrowRight className="w-4 h-4" />
+              {/* Action Buttons */}
+              <motion.div variants={itemVariants} className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2">
+                <Link 
+                  to="/cars" 
+                  className="px-8 py-3.5 rounded-full bg-gradient-to-r from-[#0F3B8C] via-[#1D4ED8] to-[#2563EB] hover:from-[#0B2A66] hover:to-[#1D4ED8] text-white font-extrabold text-sm shadow-lg shadow-blue-600/25 hover:shadow-xl hover:shadow-blue-600/35 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 flex items-center gap-2 group"
+                >
+                  {t('home.exploreCars')}
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </Link>
-                <Link to="/rental" className="btn-white text-base px-7 py-3.5">
-                  Thuê Xe Thử Ngay
-                </Link>
-              </div>
 
-              <div className="flex items-center gap-6 text-sm text-[#6B7280]">
-                <div className="flex items-center gap-2">
-                  <BadgeCheck className="w-4 h-4 text-emerald-500" />
-                  Bảo hành 10 năm
-                </div>
-                <div className="flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-blue-500" />
-                  150.000+ cổng sạc
-                </div>
+                <Link 
+                  to="/test-drive" 
+                  className="px-8 py-3.5 rounded-full bg-white hover:bg-slate-50 text-blue-700 font-bold text-sm border border-blue-200 hover:border-blue-400 shadow-sm hover:scale-[1.02] active:scale-[0.98] transition-all duration-200"
+                >
+                  {t('home.bookTestDrive')}
+                </Link>
+              </motion.div>
+            </motion.div>
+
+            {/* Right Car Stage (Studio Car PNG with Floor Shadow) */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ duration: 0.7, ease: "easeOut", delay: 0.1 }}
+              className="lg:col-span-6 relative flex flex-col items-center justify-center pt-2 lg:pt-0"
+            >
+              {/* Studio Stage Light Backdrop */}
+              <div className="absolute w-[80%] h-[120px] bg-gradient-to-t from-blue-300/30 via-sky-200/20 to-transparent blur-[50px] rounded-full bottom-6 pointer-events-none" />
+              
+              {/* Floor Shadow */}
+              <div className="absolute w-[82%] h-7 bg-slate-900/15 blur-lg rounded-full bottom-4 pointer-events-none" />
+
+              {/* Floating Studio Car PNG */}
+              <motion.img
+                animate={shouldReduceMotion ? { y: 0 } : { y: [-4, 4, -4] }}
+                transition={shouldReduceMotion ? { duration: 0 } : { duration: 5, repeat: Infinity, ease: "easeInOut" }}
+                src="/assets/cars/vf7_grey.png"
+                alt="VinFast VF 7"
+                className="relative z-10 w-full max-w-lg lg:max-w-xl h-auto object-contain drop-shadow-[0_20px_25px_rgba(0,0,0,0.18)]"
+              />
+
+              {/* Model Tag Floating */}
+              <div className="relative z-20 -mt-2 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/95 border border-slate-200 shadow-md">
+                <span className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse" />
+                <span className="text-xs font-bold text-slate-800">{t('home.heroModelTag')}</span>
               </div>
             </motion.div>
 
-            {/* Right: hero image */}
-            <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.7, delay: 0.15 }} className="relative">
-              {/* Main image card */}
-              <div className="relative rounded-3xl overflow-hidden shadow-2xl shadow-blue-200/50">
-                <img
-                  src="/assets/cars/hero_vinfast.jpg"
-                  alt="VinFast VF 8 Electric SUV"
-                  className="w-full h-[460px] object-cover hover:scale-105 transition-transform duration-700"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/20 to-transparent" />
-              </div>
+          </div>
 
-              {/* Stat card — bottom left */}
-              <motion.div animate={{ y: [0, -6, 0] }} transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-                className="absolute -bottom-5 -left-5 bg-white rounded-2xl shadow-xl shadow-slate-200 px-5 py-4 border border-[#E8EAF0] flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
-                  <Zap className="w-5 h-5 text-blue-600" />
+          {/* Floating Key Metrics Island */}
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.35, duration: 0.5 }}
+            className="mt-14 p-6 sm:p-7 rounded-2xl bg-white/90 backdrop-blur-xl border border-slate-200/90 shadow-xl shadow-slate-200/50"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+              
+              <div className="flex items-center gap-4 sm:justify-center">
+                <div className="w-12 h-12 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 shadow-sm">
+                  <Zap className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-xs text-[#9CA3AF] font-medium">Tầm hoạt động</p>
-                  <p className="text-sm font-black text-[#1A1D23]">Lên đến 680 km</p>
+                  <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">150.000+</div>
+                  <div className="text-xs text-slate-500 font-bold uppercase tracking-wider">{t('home.statStationsSub')}</div>
                 </div>
-              </motion.div>
+              </div>
 
-              {/* Stat card — top right */}
-              <motion.div animate={{ y: [0, -5, 0] }} transition={{ duration: 3.5, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
-                className="absolute -top-5 -right-5 bg-white rounded-2xl shadow-xl shadow-slate-200 px-5 py-4 border border-[#E8EAF0] flex items-center gap-3">
-                <div className="w-10 h-10 bg-emerald-100 rounded-xl flex items-center justify-center">
-                  <ShieldCheck className="w-5 h-5 text-emerald-600" />
+              <div className="flex items-center gap-4 sm:justify-center pt-4 sm:pt-0">
+                <div className="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shadow-sm">
+                  <ShieldCheck className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-xs text-[#9CA3AF] font-medium">Bảo hành</p>
-                  <p className="text-sm font-black text-[#1A1D23]">10 năm / Pin trọn đời</p>
+                  <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">10 {t('home.yearUnit')}</div>
+                  <div className="text-xs text-slate-500 font-bold uppercase tracking-wider">{t('home.statWarrantySub')}</div>
                 </div>
-              </motion.div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* ═══ BRAND VALUES ═══ */}
-      <section className="py-20 bg-white border-t border-[#E8EAF0]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <span className="section-badge mb-4 inline-flex">Cam kết VinFast</span>
-            <h2 className="section-title">Vì Sao Chọn VinFast?</h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {values.map(({ icon: Icon, title, desc, bg, ic }) => (
-              <div key={title} className="group p-6 rounded-2xl border border-[#E8EAF0] bg-white hover:shadow-lg hover:shadow-slate-200/60 hover:-translate-y-1 transition-all duration-300 cursor-default">
-                <div className={`w-12 h-12 ${bg} rounded-2xl flex items-center justify-center mb-5 group-hover:scale-110 transition-transform`}>
-                  <Icon className={`w-6 h-6 ${ic}`} />
-                </div>
-                <h3 className="text-base font-bold text-[#1A1D23] mb-2">{title}</h3>
-                <p className="text-sm text-[#6B7280] leading-relaxed">{desc}</p>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* ═══ FEATURED CARS ═══ */}
-      <section className="py-24 bg-[#F5F6FA]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-end justify-between mb-12">
-            <div>
-              <span className="section-badge mb-3 inline-flex">Sản phẩm nổi bật</span>
-              <h2 className="section-title">Dòng Xe Nổi Bật</h2>
-              <p className="section-sub">Lựa chọn mẫu xe xanh phù hợp nhất với phong cách của bạn</p>
+              <div className="flex items-center gap-4 sm:justify-center pt-4 sm:pt-0">
+                <div className="w-12 h-12 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-600 shadow-sm">
+                  <Award className="w-6 h-6" />
+                </div>
+                <div>
+                  <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">6+</div>
+                  <div className="text-xs text-slate-500 font-bold uppercase tracking-wider">{t('home.statModelsSub')}</div>
+                </div>
+              </div>
+
             </div>
-            <Link to="/cars" className="hidden sm:flex items-center gap-1.5 text-sm font-bold text-blue-600 hover:text-blue-700 transition-colors bg-blue-50 px-4 py-2 rounded-xl hover:bg-blue-100">
-              Xem tất cả <ChevronRight className="w-4 h-4" />
+          </motion.div>
+
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════
+          2. FEATURED CARS (Clean Luxury Showcase)
+      ══════════════════════════════════════════════════════ */}
+      <section className="py-24 bg-white relative border-t border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          
+          <div className="flex flex-col md:flex-row items-start md:items-end justify-between mb-16 gap-6">
+            <div>
+              <span className="inline-block px-3.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold uppercase tracking-wider mb-3">
+                {t('home.featuredBadge')}
+              </span>
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
+                {t('home.featuredTitle')}
+              </h2>
+              <p className="text-slate-500 mt-3 text-sm sm:text-base max-w-xl">
+                {t('home.featuredSubtitle')}
+              </p>
+            </div>
+
+            <Link 
+              to="/cars" 
+              className="inline-flex items-center gap-2 text-xs font-extrabold text-blue-700 bg-blue-50 hover:bg-blue-600 hover:text-white border border-blue-200 px-6 py-3 rounded-full transition-all duration-200 shadow-sm"
+            >
+              {t('nav.allCars')} <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
 
           {loading ? (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {[1,2,3].map(i => <div key={i} className="h-[380px] rounded-2xl skeleton" />)}
+              {[1, 2, 3].map(i => (
+                <div key={i} className="h-[440px] rounded-3xl bg-slate-100 animate-pulse border border-slate-200" />
+              ))}
+            </div>
+          ) : featuredCars.length === 0 ? (
+            <div className="text-center py-20 bg-slate-50 rounded-3xl border border-slate-200">
+              <p className="text-slate-500 text-base">{t('home.emptyFeatured')}</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              {featuredCars.slice(0,3).map((car, idx) => {
+            <motion.div 
+              variants={staggerVariants}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: "-60px" }}
+              className="grid grid-cols-1 md:grid-cols-3 gap-8"
+            >
+              {featuredCars.slice(0, 3).map((car) => {
                 const img = car.colors?.[0]?.images?.[0] || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80';
                 return (
-                  <motion.div key={car._id}
-                    initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-                    transition={{ delay: idx * 0.1 }}
-                    className="bg-white rounded-2xl border border-[#E8EAF0] shadow-sm hover:shadow-xl hover:shadow-blue-100/50 hover:-translate-y-2 overflow-hidden transition-all duration-300 group card-glow"
+                  <motion.div 
+                    key={car._id}
+                    variants={itemVariants}
+                    className="group bg-white rounded-3xl border border-slate-200/90 shadow-md hover:shadow-2xl hover:border-blue-400 hover:-translate-y-1.5 transition-all duration-300 flex flex-col overflow-hidden"
                   >
-                    <div className="relative h-52 bg-[#EAECF3] overflow-hidden">
-                      <img src={img} alt={car.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-900/30 to-transparent" />
+                    {/* Car Image Preview */}
+                    <div className="relative h-64 bg-gradient-to-b from-slate-50 to-slate-100 flex items-center justify-center p-6 overflow-hidden border-b border-slate-100">
+                      <img 
+                        src={img} 
+                        alt={car.name} 
+                        className="w-full h-full object-contain group-hover:scale-[1.03] transition-transform duration-500 ease-out drop-shadow-[0_12px_15px_rgba(0,0,0,0.12)]" 
+                      />
+                      
                       {car.isNewest && (
-                        <span className="absolute top-3 left-3 bg-emerald-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm">MỚI</span>
+                        <span className="absolute top-4 left-4 bg-emerald-600 text-white text-[10px] font-black px-2.5 py-1 rounded-full shadow-sm uppercase">
+                          {t('home.badgeNew')}
+                        </span>
                       )}
-                      <span className="absolute top-3 right-3 bg-white/90 backdrop-blur text-blue-700 text-[10px] font-bold px-2.5 py-1 rounded-full">
+                      <span className="absolute top-4 right-4 bg-white/90 backdrop-blur-md text-blue-700 border border-blue-200 text-[11px] font-bold px-3 py-1 rounded-full shadow-sm">
                         {car.category}
                       </span>
                     </div>
 
-                    <div className="p-5 space-y-4">
-                      <h3 className="text-lg font-black text-[#1A1D23]">{car.name}</h3>
-
-                      <div className="grid grid-cols-3 gap-0 border border-[#E8EAF0] rounded-xl overflow-hidden">
-                        {[
-                          { val: `${car.seats} chỗ`, lbl: 'Ghế ngồi' },
-                          { val: `${car.range} km`, lbl: 'Quãng đường' },
-                          { val: `${car.power || 43} hp`, lbl: 'Công suất' },
-                        ].map((s, i) => (
-                          <div key={i} className={`text-center py-3 ${i > 0 ? 'border-l border-[#E8EAF0]' : ''} bg-[#F5F6FA]`}>
-                            <p className="text-sm font-bold text-[#1A1D23]">{s.val}</p>
-                            <p className="text-[10px] text-[#9CA3AF] mt-0.5">{s.lbl}</p>
-                          </div>
-                        ))}
+                    {/* Car Info */}
+                    <div className="p-6 flex-1 flex flex-col justify-between space-y-5">
+                      <div>
+                        <h3 className="text-2xl font-black text-slate-900 group-hover:text-blue-700 transition-colors">{car.name}</h3>
+                        <p className="text-xs text-slate-500 line-clamp-1 mt-1">{translateCarDescription(car.slug, car.description || 'Pure electric SUV with advanced Level 2 ADAS safety.', lang)}</p>
                       </div>
 
-                      <div className="flex items-center justify-between pt-1">
+                      {/* Specs Row */}
+                      <div className="grid grid-cols-3 gap-2 py-3 px-3 bg-slate-50 border border-slate-200/70 rounded-2xl text-center">
                         <div>
-                          <p className="text-[10px] text-[#9CA3AF] uppercase font-medium">Giá chỉ từ</p>
-                          <p className="text-lg font-black text-blue-600">{vnd(car.price)}</p>
+                          <p className="text-sm font-black text-slate-900">{car.seats} {t('home.seatsUnit')}</p>
+                          <p className="text-[10px] text-slate-500 uppercase mt-0.5 font-semibold">{t('home.specsSeats')}</p>
                         </div>
-                        <Link to={`/cars/${car.slug}`}
-                          className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm shadow-blue-500/30 transition-all hover:shadow-md hover:shadow-blue-500/40">
-                          Đặt ngay →
+                        <div className="border-x border-slate-200">
+                          <p className="text-sm font-black text-blue-600">{car.range} km</p>
+                          <p className="text-[10px] text-slate-500 uppercase mt-0.5 font-semibold">{t('home.specsRange')}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm font-black text-slate-900">{car.power || 150} hp</p>
+                          <p className="text-[10px] text-slate-500 uppercase mt-0.5 font-semibold">{t('home.specsPower')}</p>
+                        </div>
+                      </div>
+
+                      {/* Price & CTA */}
+                      <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+                        <div>
+                          <p className="text-[10px] text-slate-500 uppercase font-bold">{t('home.fromPrice')}</p>
+                          <p className="text-lg font-black text-blue-700">{vnd(car.price)}</p>
+                        </div>
+                        <Link 
+                          to={`/cars/${car.slug}`}
+                          className="px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition-all hover:scale-105"
+                        >
+                          {t('home.viewDetail')}
                         </Link>
                       </div>
                     </div>
                   </motion.div>
                 );
               })}
-            </div>
+            </motion.div>
           )}
+
         </div>
       </section>
 
-      {/* ═══ INSTALLMENT CALC ═══ */}
-      <section className="py-24 bg-white border-t border-[#E8EAF0]">
+      {/* ══════════════════════════════════════════════════════
+          3. CORE VALUES (Light Luxury Cards)
+      ══════════════════════════════════════════════════════ */}
+      <section className="py-24 bg-slate-50 relative border-t border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
-            <div className="space-y-7">
+          <div className="text-center mb-16 space-y-3">
+            <span className="inline-block px-3.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold uppercase tracking-wider">
+              {t('home.valuesBadge')}
+            </span>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
+              {t('home.valuesTitle')}
+            </h2>
+          </div>
+
+          <motion.div 
+            variants={staggerVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, margin: "-50px" }}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+          >
+            {values.map(({ icon: Icon, title, desc, bg }) => (
+              <motion.div 
+                key={title} 
+                variants={itemVariants}
+                className="p-8 rounded-3xl bg-white border border-slate-200 shadow-sm hover:shadow-xl hover:border-blue-300 hover:-translate-y-1 transition-all duration-300 group"
+              >
+                <div className={`w-14 h-14 ${bg} rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-sm`}>
+                  <Icon className="w-7 h-7" />
+                </div>
+                <h3 className="text-lg font-black text-slate-900 mb-2">{title}</h3>
+                <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">{desc}</p>
+              </motion.div>
+            ))}
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ══════════════════════════════════════════════════════
+          4. INSTALLMENT CALCULATOR (Clean Financial Planner)
+      ══════════════════════════════════════════════════════ */}
+      <section className="py-24 bg-white relative border-t border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid lg:grid-cols-12 gap-12 items-center">
+            
+            {/* Left Info & Sliders */}
+            <motion.div 
+              initial={{ opacity: 0, x: -25 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5 }}
+              className="lg:col-span-6 space-y-6"
+            >
               <div>
-                <span className="section-badge mb-4 inline-flex"><Calculator className="w-3.5 h-3.5" /> Tài chính</span>
-                <h2 className="section-title">Mua Xe Trả Góp<br />Dễ Dàng</h2>
-                <p className="section-sub">Hợp tác với BIDV, VietinBank, Techcombank — gói vay lãi suất cố định thấp nhất.</p>
+                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold uppercase tracking-wider mb-3">
+                  <Calculator className="w-3.5 h-3.5" /> {t('home.calcBadge')}
+                </span>
+                <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight leading-tight">
+                  {t('home.calcEasyTitle')}<br />{t('home.calcEasySub')}
+                </h2>
+                <p className="text-slate-600 mt-3 text-sm sm:text-base leading-relaxed">
+                  {t('home.calcEasyDesc')}
+                </p>
               </div>
 
-              <div className="flex gap-2 flex-wrap">
-                {[{l:'VF 3 — 322 tr', v:322000000},{l:'VF 5 — 468 tr', v:468000000},{l:'VF 8 — 1.09 tỷ', v:1090000000}].map(({l,v}) => (
-                  <button key={v} onClick={() => setCarPrice(v)}
-                    className={`px-4 py-2.5 text-sm rounded-xl font-semibold border transition-all ${carPrice===v ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/30' : 'bg-white text-[#3D4356] border-[#DDE0EA] hover:border-blue-300 hover:text-blue-600'}`}>
+              {/* Quick Car Pickers */}
+              <div className="flex gap-2.5 flex-wrap">
+                {[
+                  { l: 'VF 3 — 322 tr', v: 322000000 },
+                  { l: 'VF 5 — 468 tr', v: 468000000 },
+                  { l: 'VF 7 — 850 tr', v: 850000000 },
+                  { l: 'VF 9 — 1.56 tỷ', v: 1560000000 }
+                ].map(({ l, v }) => (
+                  <button 
+                    key={v} 
+                    onClick={() => setCarPrice(v)}
+                    className={`px-4 py-2 text-xs rounded-full font-bold border transition-all duration-200 ${
+                      carPrice === v 
+                        ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-500/25' 
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
+                    }`}
+                  >
                     {l}
                   </button>
                 ))}
               </div>
 
-              <div className="space-y-5 bg-[#F5F6FA] rounded-2xl p-5 border border-[#E8EAF0]">
+              {/* Sliders Box */}
+              <div className="p-6 rounded-3xl bg-slate-50 border border-slate-200 space-y-6">
                 <div>
-                  <div className="flex justify-between text-sm mb-2.5">
-                    <span className="text-[#5A6278] font-medium">Trả trước ({prepaidPercent}%)</span>
-                    <span className="font-bold text-[#1A1D23]">{vnd(prepaidAmount)}</span>
+                  <div className="flex justify-between text-xs sm:text-sm mb-2.5">
+                    <span className="text-slate-600 font-bold">{t('home.calcPrepaid')} ({prepaidPercent}%)</span>
+                    <span className="font-extrabold text-blue-700 text-base">{vnd(prepaidAmount)}</span>
                   </div>
-                  <input type="range" min="20" max="80" step="10" value={prepaidPercent}
+                  <input 
+                    type="range" min="20" max="80" step="10" value={prepaidPercent}
                     onChange={e => setPrepaidPercent(+e.target.value)}
-                    className="w-full h-2 bg-[#DDE0EA] rounded-full appearance-none cursor-pointer accent-blue-600" />
+                    className="w-full h-2.5 bg-slate-200 rounded-full appearance-none cursor-pointer accent-blue-600" 
+                  />
                 </div>
+
                 <div>
-                  <div className="flex justify-between text-sm mb-2.5">
-                    <span className="text-[#5A6278] font-medium">Thời hạn ({loanMonths} tháng)</span>
-                    <span className="font-bold text-[#1A1D23]">{Math.round(loanMonths/12)} năm</span>
+                  <div className="flex justify-between text-xs sm:text-sm mb-2.5">
+                    <span className="text-slate-600 font-bold">{t('home.calcDuration')} ({loanMonths})</span>
+                    <span className="font-extrabold text-slate-900 text-base">{Math.round(loanMonths / 12)} {t('home.yearUnitLower')} ({loanMonths} m)</span>
                   </div>
-                  <input type="range" min="12" max="96" step="12" value={loanMonths}
+                  <input 
+                    type="range" min="12" max="96" step="12" value={loanMonths}
                     onChange={e => setLoanMonths(+e.target.value)}
-                    className="w-full h-2 bg-[#DDE0EA] rounded-full appearance-none cursor-pointer accent-blue-600" />
+                    className="w-full h-2.5 bg-slate-200 rounded-full appearance-none cursor-pointer accent-blue-600" 
+                  />
                 </div>
               </div>
-            </div>
+            </motion.div>
 
-            {/* Result card */}
-            <div className="bg-white rounded-3xl border border-[#E8EAF0] shadow-xl shadow-slate-200/50 p-8 space-y-6">
-              <h3 className="font-bold text-[#1A1D23] text-base">Ước tính thanh toán</h3>
+            {/* Right Result Card */}
+            <motion.div 
+              initial={{ opacity: 0, x: 25 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.5 }}
+              className="lg:col-span-6 p-8 rounded-3xl bg-white border border-slate-200 shadow-2xl shadow-slate-200/60"
+            >
+              <h3 className="text-lg font-black text-slate-900 mb-6 uppercase tracking-wider">{t('home.calcDetailedTable')}</h3>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="bg-[#F5F6FA] rounded-2xl p-4 border border-[#E8EAF0]">
-                  <p className="text-[10px] text-[#9CA3AF] uppercase font-bold tracking-wider">Trả trước</p>
-                  <p className="text-sm font-black text-[#1A1D23] mt-1">{vnd(prepaidAmount)}</p>
+              <div className="grid grid-cols-2 gap-4 mb-6">
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                  <p className="text-[11px] text-slate-500 font-bold uppercase">{t('home.calcPrepaidAmount')}</p>
+                  <p className="text-base sm:text-lg font-black text-slate-900 mt-1">{vnd(prepaidAmount)}</p>
                 </div>
-                <div className="bg-[#F5F6FA] rounded-2xl p-4 border border-[#E8EAF0]">
-                  <p className="text-[10px] text-[#9CA3AF] uppercase font-bold tracking-wider">Cần vay</p>
-                  <p className="text-sm font-black text-[#1A1D23] mt-1">{vnd(loanAmount)}</p>
+                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                  <p className="text-[11px] text-slate-500 font-bold uppercase">{t('home.calcLoanAmount')}</p>
+                  <p className="text-base sm:text-lg font-black text-slate-900 mt-1">{vnd(loanAmount)}</p>
                 </div>
               </div>
 
-              <div className="bg-gradient-to-br from-blue-600 to-blue-700 rounded-2xl p-7 text-center text-white shadow-lg shadow-blue-500/30">
-                <p className="text-xs font-bold opacity-75 uppercase tracking-widest">Trả góp hàng tháng</p>
-                <p className="text-4xl font-black mt-2 leading-none">{vnd(monthlyPayment)}</p>
-                <p className="text-xs opacity-50 mt-3">* Lãi suất ưu đãi 8%/năm</p>
+              <div className="p-8 rounded-2xl bg-gradient-to-br from-[#0F3B8C] via-[#1D4ED8] to-[#0284C7] text-center text-white shadow-xl shadow-blue-600/25 mb-6">
+                <p className="text-xs font-bold text-blue-100 uppercase tracking-widest mb-2">{t('home.calcMonthlyInstallment')}</p>
+                <p className="text-3xl sm:text-4xl font-black tracking-tight drop-shadow-sm">{vnd(monthlyPayment)}</p>
+                <p className="text-[11px] text-blue-100/80 mt-3">{t('home.calcInterestNote')}</p>
               </div>
 
-              <Link to="/installment" className="btn-outline w-full py-3 text-sm">
-                Xem chi tiết lịch trả góp <ArrowRight className="w-4 h-4" />
+              <Link 
+                to="/installment" 
+                className="w-full py-3.5 rounded-full border border-slate-300 hover:border-blue-600 hover:bg-blue-50 text-slate-800 hover:text-blue-700 font-extrabold text-xs flex items-center justify-center gap-2 transition-all shadow-sm"
+              >
+                {t('home.calcViewSchedule')} <ArrowRight className="w-4 h-4" />
               </Link>
-            </div>
+            </motion.div>
+
           </div>
         </div>
       </section>
 
-      {/* ═══ TESTIMONIALS ═══ */}
-      <section className="py-24 bg-[#F5F6FA] border-t border-[#E8EAF0]">
+      {/* ══════════════════════════════════════════════════════
+          5. TESTIMONIALS (Customer Reviews)
+      ══════════════════════════════════════════════════════ */}
+      <section className="py-24 bg-slate-50 relative border-t border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-14">
-            <span className="section-badge mb-4 inline-flex">Đánh giá</span>
-            <h2 className="section-title">Khách Hàng Nói Gì?</h2>
-            <p className="section-sub max-w-xl mx-auto">Hàng vạn khách hàng đã tin tưởng VinFast trên hành trình xanh</p>
+          
+          <div className="text-center mb-16 space-y-3">
+            <span className="inline-block px-3.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold uppercase tracking-wider">
+              {t('home.testimonialsBadge')}
+            </span>
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-slate-900 tracking-tight">
+              {t('home.testimonialsTitle')}
+            </h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {testimonials.map((t, i) => (
-              <motion.div key={i}
-                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="bg-white rounded-2xl border border-[#E8EAF0] p-6 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300"
+          
+          <motion.div 
+            variants={staggerVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+            className="grid grid-cols-1 md:grid-cols-3 gap-8"
+          >
+            {testimonials.map((item, i) => (
+              <motion.div 
+                key={i} 
+                variants={itemVariants}
+                className="p-8 rounded-3xl bg-white border border-slate-200 shadow-sm hover:shadow-xl hover:border-blue-300 transition-all duration-300 flex flex-col justify-between"
               >
-                <div className="flex gap-0.5 mb-4">
-                  {Array.from({ length: t.stars }).map((_, s) => (
-                    <Star key={s} className="w-4 h-4 text-amber-400 fill-amber-400" />
-                  ))}
+                <div className="space-y-4">
+                  <div className="flex gap-1">
+                    {Array.from({ length: item.stars }).map((_, s) => (
+                      <Star key={s} className="w-4 h-4 text-amber-400 fill-amber-400" />
+                    ))}
+                  </div>
+                  <p className="text-slate-600 text-sm leading-relaxed italic">
+                    {item.text}
+                  </p>
                 </div>
-                <p className="text-sm text-[#5A6278] leading-relaxed italic mb-5">{t.text}</p>
-                <div className="flex items-center gap-3 pt-4 border-t border-[#E8EAF0]">
-                  <img src={t.avatar} alt={t.name} className="w-10 h-10 rounded-full object-cover ring-2 ring-slate-100" />
+
+                <div className="flex items-center gap-4 pt-6 mt-6 border-t border-slate-100">
+                  <img src={item.avatar} alt={item.name} className="w-11 h-11 rounded-full object-cover border border-blue-200 shadow-sm" />
                   <div>
-                    <p className="text-sm font-bold text-[#1A1D23]">{t.name}</p>
-                    <p className="text-xs text-[#9CA3AF]">{t.role}</p>
+                    <p className="text-sm font-bold text-slate-900">{item.name}</p>
+                    <p className="text-xs text-slate-500 mt-0.5">{item.role}</p>
                   </div>
                 </div>
               </motion.div>
             ))}
-          </div>
+          </motion.div>
+
         </div>
       </section>
 
-      {/* ═══ CTA ═══ */}
-      <section className="py-20 relative overflow-hidden">
-        <div className="absolute inset-0 hero-gradient-blue" />
-        <div className="absolute inset-0 dot-pattern opacity-10" />
-        <div className="relative max-w-3xl mx-auto px-4 text-center space-y-6">
-          <h2 className="text-4xl font-black text-white leading-tight">Sẵn sàng lái thử<br />miễn phí hôm nay?</h2>
-          <p className="text-blue-100 text-lg">Đăng ký tại showroom VinFast gần nhất — không ràng buộc, không phí.</p>
-          <div className="flex flex-wrap justify-center gap-4 pt-2">
-            <Link to="/cars" className="bg-white text-blue-700 font-bold px-8 py-3.5 rounded-xl hover:bg-blue-50 transition-colors shadow-lg flex items-center gap-2">
-              Xem Dòng Xe <ArrowRight className="w-4 h-4" />
+      {/* ══════════════════════════════════════════════════════
+          6. FINAL CTA BANNER
+      ══════════════════════════════════════════════════════ */}
+      <section className="py-20 relative overflow-hidden bg-gradient-to-r from-[#0F3B8C] via-[#1D4ED8] to-[#0284C7] text-white">
+        <div className="relative max-w-4xl mx-auto px-4 text-center space-y-8 z-10">
+          <motion.h2 
+            initial={{ opacity: 0, y: 15 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="text-3xl sm:text-4xl lg:text-5xl font-black text-white leading-tight tracking-tight drop-shadow-sm"
+          >
+            {t('home.ctaTitle1')}<br />
+            {t('home.ctaTitle2')}
+          </motion.h2>
+          
+          <motion.p 
+            initial={{ opacity: 0, y: 15 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.1 }}
+            className="text-blue-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed"
+          >
+            {t('home.ctaSubtitle')}
+          </motion.p>
+          
+          <motion.div 
+            initial={{ opacity: 0, y: 15 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.2 }}
+            className="flex flex-wrap justify-center gap-4 pt-2"
+          >
+            <Link 
+              to="/cars" 
+              className="px-8 py-3.5 rounded-full bg-white text-blue-800 hover:bg-blue-50 font-black text-sm shadow-xl shadow-blue-900/30 hover:scale-105 active:scale-95 transition-all duration-200 flex items-center gap-2"
+            >
+              {t('home.ctaPriceDeposit')} <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link to="/rental" className="bg-white/10 hover:bg-white/20 text-white font-bold px-8 py-3.5 rounded-xl border border-white/30 backdrop-blur-sm transition-colors">
-              Thuê Xe Tự Lái
+
+            <Link 
+              to="/test-drive" 
+              className="px-8 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-sm border border-white/30 backdrop-blur-md transition-all"
+            >
+              {t('home.bookTestDrive')}
             </Link>
-          </div>
+            <Link 
+              to="/showrooms" 
+              className="px-8 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-sm border border-white/30 backdrop-blur-md transition-all"
+            >
+              {t('home.ctaFindShowroom')}
+            </Link>
+          </motion.div>
         </div>
       </section>
+
     </div>
   );
 }

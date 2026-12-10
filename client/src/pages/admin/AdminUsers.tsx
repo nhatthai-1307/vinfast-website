@@ -164,7 +164,7 @@ export default function AdminUsers() {
                         {u.role !== 'admin' && (
                           <button
                             onClick={() => handleDelete(u._id, u.name)}
-                            className="text-red-400 hover:text-red-600 transition-colors p-1 rounded hover:bg-red-50"
+                            className="text-rose-500 hover:text-rose-700 transition-colors p-1 rounded hover:bg-rose-50"
                             title="Xóa người dùng"
                           >
                             <Trash2 className="w-4 h-4" />

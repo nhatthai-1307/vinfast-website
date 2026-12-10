@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Tag, Plus, Pencil, Trash2, X, Save, Calendar, Percent, Check, AlertCircle } from 'lucide-react';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
@@ -186,7 +186,7 @@ export default function AdminPromotions() {
                         </td>
                         <td className="px-5 py-4 font-bold text-gray-900">
                           {promo.discountPercentage > 0 ? (
-                            <span className="flex items-center gap-1 text-green-400">
+                            <span className="flex items-center gap-1 text-emerald-600">
                               <Percent className="w-4 h-4" /> Giảm {promo.discountPercentage}%
                             </span>
                           ) : (
@@ -194,11 +194,11 @@ export default function AdminPromotions() {
                           )}
                         </td>
                         <td className="px-5 py-4">
-                          <p className={`font-semibold ${isExpired ? 'text-red-400' : 'text-gray-900'}`}>
+                          <p className={`font-semibold ${isExpired ? 'text-rose-600' : 'text-gray-900'}`}>
                             {new Date(promo.expiryDate).toLocaleDateString('vi-VN')}
                           </p>
                           {isExpired && (
-                            <span className="text-[9px] text-red-500 font-bold uppercase flex items-center gap-0.5 mt-0.5">
+                            <span className="text-[9px] text-rose-600 font-bold uppercase flex items-center gap-0.5 mt-0.5">
                               <AlertCircle className="w-3 h-3" /> Đã Hết Hạn
                             </span>
                           )}
@@ -211,8 +211,8 @@ export default function AdminPromotions() {
                               isExpired
                                 ? 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed'
                                 : promo.isActive
-                                ? 'bg-green-500/10 text-green-400 border-green-500/20 hover:bg-green-500/20'
-                                : 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20 hover:bg-yellow-500/20'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
                             }`}
                           >
                             {isExpired ? 'Hết hạn' : promo.isActive ? 'Đang chạy' : 'Tạm dừng'}
@@ -229,7 +229,7 @@ export default function AdminPromotions() {
                             </button>
                             <button
                               onClick={() => handleDelete(promo._id, promo.code)}
-                              className="p-1.5 bg-red-500/15 hover:bg-red-500/30 rounded border border-red-500/30 text-red-400 hover:text-red-300 transition-colors"
+                              className="p-1.5 bg-rose-50 hover:bg-rose-100 rounded border border-rose-200 text-rose-600 hover:text-rose-700 transition-colors"
                               title="Xóa"
                             >
                               <Trash2 className="w-3.5 h-3.5" />

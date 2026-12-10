@@ -1,8 +1,10 @@
 import { Response, NextFunction } from 'express';
 import Order from '../models/Order';
 import Car from '../models/Car';
+import User from '../models/User';
 import { AuthRequest } from '../middleware/auth';
 import sendEmail from '../utils/sendEmail';
+import { createNotification } from './notificationController';
 
 // @desc    Create new order/deposit
 // @route   POST /api/orders
@@ -135,6 +137,20 @@ export const createOrder = async (req: AuthRequest, res: Response, next: NextFun
       });
     }
 
+    // Create notifications for admin/staff
+    const staffUsers = await User.find({ role: { $in: ['admin', 'staff'] } });
+    for (const staff of staffUsers) {
+      await createNotification({
+        userId: staff._id.toString(),
+        type: 'order',
+        title: 'Đơn đặt cọc mới',
+        message: `Đơn đặt cọc mới #${orderNumber}`,
+        relatedId: order._id.toString(),
+        relatedModel: 'Order',
+        io
+      });
+    }
+
     res.status(201).json({
       success: true,
       order: populatedOrder,
@@ -225,6 +241,18 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response, next: N
         userId: order.user?.toString(),
         orderNumber: order.orderNumber,
         status: orderStatus,
+      });
+    }
+
+    if (order.user) {
+      await createNotification({
+        userId: order.user.toString(),
+        type: 'order',
+        title: 'Cập nhật trạng thái đơn hàng',
+        message: `Đơn hàng #${order.orderNumber} đã được cập nhật`,
+        relatedId: order._id.toString(),
+        relatedModel: 'Order',
+        io
       });
     }
 

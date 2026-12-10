@@ -1,7 +1,9 @@
 import { Response, NextFunction } from 'express';
 import Rental from '../models/Rental';
 import Car from '../models/Car';
+import User from '../models/User';
 import { AuthRequest } from '../middleware/auth';
+import { createNotification } from './notificationController';
 
 // @desc    Create a new rental booking
 // @route   POST /api/rentals
@@ -95,6 +97,19 @@ export const createRental = async (req: AuthRequest, res: Response, next: NextFu
         totalDays,
         totalAmount: rental.totalAmount,
         createdAt: rental.createdAt,
+      });
+    }
+
+    const staffUsers = await User.find({ role: { $in: ['admin', 'staff'] } });
+    for (const staff of staffUsers) {
+      await createNotification({
+        userId: staff._id.toString(),
+        type: 'rental',
+        title: 'Đơn thuê xe mới',
+        message: 'Đơn thuê xe mới',
+        relatedId: rental._id.toString(),
+        relatedModel: 'Rental',
+        io
       });
     }
 
@@ -203,6 +218,18 @@ export const updateRentalStatus = async (req: AuthRequest, res: Response, next: 
         userId: rental.user?.toString(),
         rentalNumber: rental.rentalNumber,
         status,
+      });
+    }
+
+    if (rental.user) {
+      await createNotification({
+        userId: rental.user.toString(),
+        type: 'rental',
+        title: 'Cập nhật trạng thái thuê xe',
+        message: `Đơn thuê xe của bạn đã được cập nhật trạng thái`,
+        relatedId: rental._id.toString(),
+        relatedModel: 'Rental',
+        io
       });
     }
 

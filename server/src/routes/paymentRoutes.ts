@@ -1,5 +1,11 @@
 import { Router } from 'express';
-import { createPaymentUrl, vnpayReturn } from '../controllers/paymentController';
+import {
+  createPaymentUrl,
+  vnpayReturn,
+  createMomoPayment,
+  momoReturn,
+  momoIpn,
+} from '../controllers/paymentController';
 import { protect } from '../middleware/auth';
 
 const router = Router();
@@ -14,5 +20,15 @@ router.post('/create_payment_url', (req, res, next) => {
 
 // VNPay return callback
 router.get('/vnpay_return', vnpayReturn);
+
+// MoMo Sandbox routes
+router.post('/momo/create', (req, res, next) => {
+  if (req.headers.authorization) {
+    return protect(req, res, next);
+  }
+  next();
+}, createMomoPayment);
+router.get('/momo_return', momoReturn);
+router.post('/momo_ipn', momoIpn);
 
 export default router;

@@ -1,7 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { MessageSquare, X, Send, Bot, Sparkles, User } from 'lucide-react';
+import { MessageSquare, X, Send, Bot, Sparkles, User, MessageCircle } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import api from '../services/api';
+import LiveChatTab from './LiveChatTab';
+import { useLanguageStore } from '../store/useLanguageStore';
 
 interface Message {
   sender: 'user' | 'bot';
@@ -10,16 +12,26 @@ interface Message {
 }
 
 export default function ChatbotWidget() {
+  const { t, lang } = useLanguageStore();
   const [isOpen, setIsOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<'ai' | 'live'>('ai');
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
       sender: 'bot',
-      text: 'Xin chào! Tôi là **Trợ Lý Ảo AI VinFast Auto** ⚡\n\nTôi có thể tư vấn dòng xe phù hợp, bảng giá, thông số kỹ thuật, chính sách thuê pin hoặc đăng ký lái thử cho bạn.',
+      text: t('chatbot.greeting'),
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
+
+  useEffect(() => {
+    setMessages((prev) =>
+      prev.length === 1 && prev[0].sender === 'bot'
+        ? [{ ...prev[0], text: t('chatbot.greeting') }]
+        : prev
+    );
+  }, [lang, t]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -104,31 +116,63 @@ export default function ChatbotWidget() {
         >
           {/* Header */}
           <div
-            className="px-5 py-4 text-white flex items-center justify-between"
+            className="px-4 pt-4 pb-0 text-white flex flex-col"
             style={{ background: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)' }}
           >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.15)' }}>
-                <Bot className="w-5 h-5 text-white" />
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.15)' }}>
+                  {activeTab === 'ai' ? <Bot className="w-5 h-5 text-white" /> : <MessageCircle className="w-5 h-5 text-white" />}
+                </div>
+                <div>
+                  <h4 className="font-bold text-sm flex items-center gap-1.5">
+                    {activeTab === 'ai' ? t('chatbot.aiTitle') : t('chatbot.liveTitle')}
+                    {activeTab === 'ai' && <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />}
+                  </h4>
+                  <span className="text-[11px] text-blue-200">
+                    {activeTab === 'ai' ? t('chatbot.aiSub') : t('chatbot.liveSub')}
+                  </span>
+                </div>
               </div>
-              <div>
-                <h4 className="font-bold text-sm flex items-center gap-1.5">
-                  Trợ Lý Ảo AI VinFast
-                  <Sparkles className="w-3.5 h-3.5 text-amber-300 animate-pulse" />
-                </h4>
-                <span className="text-[11px] text-blue-200">Tư vấn xe & Báo giá 24/7</span>
-              </div>
+              <button
+                onClick={() => setIsOpen(false)}
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
-            <button
-              onClick={() => setIsOpen(false)}
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            
+            {/* Tabs */}
+            <div className="flex gap-4 border-b border-white/20">
+              <button
+                onClick={() => setActiveTab('ai')}
+                className={`pb-2 text-xs font-semibold uppercase tracking-wider transition-all relative ${
+                  activeTab === 'ai' ? 'text-white' : 'text-blue-200 hover:text-white'
+                }`}
+              >
+                {t('chatbot.tabAi')}
+                {activeTab === 'ai' && (
+                  <span className="absolute bottom-0 left-0 w-full h-0.5 bg-white rounded-t-full" />
+                )}
+              </button>
+              <button
+                onClick={() => setActiveTab('live')}
+                className={`pb-2 text-xs font-semibold uppercase tracking-wider transition-all relative ${
+                  activeTab === 'live' ? 'text-white' : 'text-blue-200 hover:text-white'
+                }`}
+              >
+                {t('chatbot.tabLive')}
+                {activeTab === 'live' && (
+                  <span className="absolute bottom-0 left-0 w-full h-0.5 bg-white rounded-t-full" />
+                )}
+              </button>
+            </div>
           </div>
 
-          {/* Messages Body */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3" style={{ background: '#f8fafc' }}>
+          {activeTab === 'ai' ? (
+            <>
+              {/* Messages Body for AI */}
+              <div className="flex-1 overflow-y-auto p-4 space-y-3" style={{ background: '#f8fafc' }}>
             {messages.map((msg, idx) => (
               <div
                 key={idx}
@@ -187,7 +231,7 @@ export default function ChatbotWidget() {
                   <span className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
                   <span className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
                   <span className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
-                  <span className="text-xs text-gray-400 ml-2">AI đang trả lời...</span>
+                  <span className="text-xs text-gray-400 ml-2">{t('chatbot.typing')}</span>
                 </div>
               </div>
             )}
@@ -198,10 +242,10 @@ export default function ChatbotWidget() {
           {/* Quick Suggestions */}
           <div className="px-3 py-2 border-t border-gray-100 bg-white flex gap-1.5 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
             {[
-              { label: '🚗 Cho 5 người?', q: 'Gia đình 5 người nên chọn xe nào?' },
-              { label: '💰 Bảng giá', q: 'Bảng giá xe VinFast mới nhất' },
-              { label: '🔋 Thuê pin', q: 'Chính sách thuê pin như thế nào?' },
-              { label: '📊 So sánh', q: 'So sánh các dòng xe VinFast' },
+              { label: t('chatbot.q1Label'), q: t('chatbot.q1Text') },
+              { label: t('chatbot.q2Label'), q: t('chatbot.q2Text') },
+              { label: t('chatbot.q3Label'), q: t('chatbot.q3Text') },
+              { label: t('chatbot.q4Label'), q: t('chatbot.q4Text') },
             ].map((item) => (
               <button
                 key={item.label}
@@ -220,7 +264,7 @@ export default function ChatbotWidget() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              placeholder="Hỏi AI tư vấn xe, thông số, giá..."
+              placeholder={t('chatbot.placeholder')}
               className="flex-1 bg-gray-50 border border-gray-200 focus:border-blue-400 text-gray-900 rounded-xl px-4 py-2.5 text-xs focus:outline-none placeholder-gray-400 transition-colors"
             />
             <button
@@ -232,6 +276,10 @@ export default function ChatbotWidget() {
               <Send className="w-4 h-4" />
             </button>
           </div>
+            </>
+          ) : (
+            <LiveChatTab />
+          )}
         </div>
       )}
 

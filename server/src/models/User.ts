@@ -14,6 +14,10 @@ export interface IUser extends Document {
   isEmailConfirmed: boolean;
   otpCode?: string;
   otpExpiry?: Date;
+  resetPasswordToken?: string;
+  resetPasswordExpiry?: Date;
+  googleId?: string;
+  authType?: string;
   createdAt: Date;
   updatedAt: Date;
   matchPassword(enteredPassword: string): Promise<boolean>;
@@ -75,6 +79,22 @@ const UserSchema = new Schema(
     },
     otpExpiry: {
       type: Date,
+    },
+    resetPasswordToken: {
+      type: String,
+      default: '',
+    },
+    resetPasswordExpiry: {
+      type: Date,
+    },
+    googleId: {
+      type: String,
+      default: '',
+    },
+    authType: {
+      type: String,
+      enum: ['local', 'google'],
+      default: 'local',
     },
   },
   {

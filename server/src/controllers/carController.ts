@@ -82,7 +82,7 @@ export const getCarBySlug = async (req: Request, res: Response, next: NextFuncti
     const car = await Car.findOne({ slug: req.params.slug });
 
     if (!car) {
-      return res.status(444).json({ success: false, message: 'Không tìm thấy dòng xe này' });
+      return res.status(404).json({ success: false, message: 'Không tìm thấy dòng xe này' });
     }
 
     res.json({
@@ -121,7 +121,7 @@ export const updateCar = async (req: Request, res: Response, next: NextFunction)
     });
 
     if (!car) {
-      return res.status(444).json({ success: false, message: 'Không tìm thấy dòng xe cần sửa' });
+      return res.status(404).json({ success: false, message: 'Không tìm thấy dòng xe cần sửa' });
     }
 
     res.json({
@@ -141,12 +141,60 @@ export const deleteCar = async (req: Request, res: Response, next: NextFunction)
     const car = await Car.findByIdAndDelete(req.params.id);
 
     if (!car) {
-      return res.status(444).json({ success: false, message: 'Không tìm thấy dòng xe cần xóa' });
+      return res.status(404).json({ success: false, message: 'Không tìm thấy dòng xe cần xóa' });
     }
 
     res.json({
       success: true,
       message: 'Xóa xe thành công',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Toggle favorite car
+// @route   POST /api/cars/:id/favorite
+// @access  Private
+export const toggleFavorite = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const carId = req.params.id;
+
+    const car = await Car.findById(carId);
+    if (!car) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy xe' });
+    }
+
+    const user = (req as any).user;
+    
+    const isFavorited = user.favorites.includes(carId);
+    if (isFavorited) {
+      user.favorites = user.favorites.filter((id: any) => id.toString() !== carId.toString());
+    } else {
+      user.favorites.push(carId);
+    }
+    
+    await user.save();
+
+    res.json({
+      success: true,
+      favorites: user.favorites,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get user's favorite cars
+// @route   GET /api/cars/favorites
+// @access  Private
+export const getFavorites = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = await (req as any).user.populate('favorites');
+    
+    res.json({
+      success: true,
+      cars: user.favorites,
     });
   } catch (error) {
     next(error);

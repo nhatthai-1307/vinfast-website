@@ -1,13 +1,13 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Calendar, Users } from 'lucide-react';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
 
 const DRIVE_STATUS_OPTIONS = [
-  { value: 'pending', label: 'Chờ xác nhận', color: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20' },
-  { value: 'approved', label: 'Đã duyệt lịch', color: 'bg-blue-500/10 text-blue-400 border-blue-500/20' },
-  { value: 'completed', label: 'Đã lái thử xong', color: 'bg-green-500/10 text-green-400 border-green-500/20' },
-  { value: 'cancelled', label: 'Đã hủy lịch', color: 'bg-red-500/10 text-red-400 border-red-500/20' },
+  { value: 'pending', label: 'Chờ xác nhận', color: 'bg-amber-50 text-amber-700 border-amber-200' },
+  { value: 'approved', label: 'Đã duyệt lịch', color: 'bg-blue-50 text-blue-700 border-blue-200' },
+  { value: 'completed', label: 'Đã lái thử xong', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  { value: 'cancelled', label: 'Đã hủy lịch', color: 'bg-rose-50 text-rose-700 border-rose-200' },
 ];
 
 export default function AdminTestDrives() {

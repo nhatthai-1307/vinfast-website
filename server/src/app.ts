@@ -18,6 +18,10 @@ import promotionRoutes from './routes/promotionRoutes';
 import aiRoutes from './routes/aiRoutes';
 import userRoutes from './routes/userRoutes';
 import paymentRoutes from './routes/paymentRoutes';
+import notificationRoutes from './routes/notificationRoutes';
+import chatRoutes from './routes/chatRoutes';
+import showroomRoutes from './routes/showroomRoutes';
+import articleRoutes from './routes/articleRoutes';
 
 // Import Error Handler
 import { errorHandler } from './middleware/error';
@@ -62,6 +66,10 @@ app.use('/api/upload', uploadRouter);
 app.use('/api/promotions', promotionRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/articles', articleRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/chat', chatRoutes);
+app.use('/api/showrooms', showroomRoutes);
 
 // Đảm bảo thư mục uploads tồn tại
 const uploadsDir = path.resolve(__dirname, '../uploads');

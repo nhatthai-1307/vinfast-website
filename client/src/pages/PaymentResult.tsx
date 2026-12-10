@@ -3,12 +3,14 @@ import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, XCircle, AlertTriangle, ArrowRight, Home, User, Car, ShieldCheck } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import { useCartStore } from '../store/useCartStore';
+import { useLanguageStore } from '../store/useLanguageStore';
 
 export default function PaymentResult() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const { clearBooking } = useCartStore();
+  const { t } = useLanguageStore();
 
   const status = searchParams.get('status');
   const orderNumber = searchParams.get('orderNumber') || 'N/A';
@@ -40,48 +42,48 @@ export default function PaymentResult() {
 
             <div>
               <span className="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-2">
-                Giao dịch trực tuyến hoàn tất
+                {t('payment.completedBadge')}
               </span>
               <h1 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">
-                XÁC NHẬN THANH TOÁN THÀNH CÔNG!
+                {t('payment.successTitle')}
               </h1>
               <p className="text-gray-500 text-sm mt-2 max-w-md mx-auto">
-                Cảm ơn quý khách đã hoàn tất đặt cọc xe VinFast. Thông tin đơn hàng và biên lai điện tử đã được ghi nhận trên hệ thống.
+                {t('payment.successDesc')}
               </p>
             </div>
 
             {/* Detail Receipt Box */}
             <div className="bg-gray-50 border border-gray-100 rounded-2xl p-5 text-left space-y-3 text-sm">
               <div className="flex justify-between items-center pb-3 border-b border-gray-200">
-                <span className="text-gray-500">Mã đơn hàng</span>
+                <span className="text-gray-500">{t('payment.orderCode')}</span>
                 <span className="font-mono font-extrabold text-blue-600">{orderNumber}</span>
               </div>
 
               <div className="flex justify-between items-center">
-                <span className="text-gray-500">Mã giao dịch</span>
+                <span className="text-gray-500">{t('payment.trxCode')}</span>
                 <span className="font-mono font-bold text-gray-800">{transactionNo || `TRX-${Date.now().toString().slice(-8)}`}</span>
               </div>
 
               <div className="flex justify-between items-center">
-                <span className="text-gray-500">Phương thức thanh toán</span>
-                <span className="font-bold text-gray-800">{bankCode || 'Chuyển khoản VietQR / MoMo'}</span>
+                <span className="text-gray-500">{t('payment.methodLabel')}</span>
+                <span className="font-bold text-gray-800">{bankCode || 'VietQR / MoMo'}</span>
               </div>
 
               <div className="flex justify-between items-center">
-                <span className="text-gray-500">Số tiền đặt cọc</span>
+                <span className="text-gray-500">{t('payment.paidHighlight')}</span>
                 <span className="font-extrabold text-emerald-600 text-base">{amount ? fmt(Number(amount)) : '10.000.000 ₫'}</span>
               </div>
 
               <div className="flex justify-between items-center pt-2 border-t border-gray-200">
-                <span className="text-gray-500">Trạng thái thanh toán</span>
+                <span className="text-gray-500">{t('payment.statusLabel')}</span>
                 <span className="inline-flex items-center gap-1.5 font-bold text-emerald-600 text-xs bg-emerald-100/60 px-2.5 py-1 rounded-full">
-                  <ShieldCheck className="w-3.5 h-3.5" /> Đã thanh toán thành công
+                  <ShieldCheck className="w-3.5 h-3.5" /> {t('payment.statusPaid')}
                 </span>
               </div>
             </div>
 
             <p className="text-xs text-gray-400 leading-relaxed">
-              Chuyên viên tư vấn VinFast tại showroom sẽ liên hệ qua số điện thoại của quý khách trong vòng 24 giờ làm việc để chuẩn bị các thủ tục bàn giao xe.
+              {t('payment.nextStep1')}
             </p>
 
             {/* Action Buttons */}
@@ -90,21 +92,21 @@ export default function PaymentResult() {
                 to="/"
                 className="flex-1 inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-bold py-3 px-4 rounded-xl transition-all"
               >
-                <Home className="w-4 h-4" /> Trang chủ
+                <Home className="w-4 h-4" /> {t('detail.home')}
               </Link>
               {user ? (
                 <Link
                   to="/profile"
                   className="flex-1 inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-3 px-4 rounded-xl shadow-md shadow-blue-500/20 hover:shadow-lg transition-all"
                 >
-                  <User className="w-4 h-4" /> Xem đơn hàng <ArrowRight className="w-4 h-4" />
+                  <User className="w-4 h-4" /> {t('payment.ordersBtn')} <ArrowRight className="w-4 h-4" />
                 </Link>
               ) : (
                 <Link
                   to="/cars"
                   className="flex-1 inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-3 px-4 rounded-xl shadow-md shadow-blue-500/20 hover:shadow-lg transition-all"
                 >
-                  <Car className="w-4 h-4" /> Khám phá thêm xe <ArrowRight className="w-4 h-4" />
+                  <Car className="w-4 h-4" /> {t('wishlist.exploreMore')} <ArrowRight className="w-4 h-4" />
                 </Link>
               )}
             </div>
@@ -118,25 +120,25 @@ export default function PaymentResult() {
 
             <div>
               <span className="inline-block bg-red-100 text-red-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-2">
-                Giao dịch chưa hoàn tất
+                {t('payment.failedBadge')}
               </span>
               <h1 className="text-2xl sm:text-3xl font-black text-gray-900 tracking-tight">
-                THANH TOÁN THẤT BẠI
+                {t('payment.failedTitle')}
               </h1>
               <p className="text-gray-500 text-sm mt-2 max-w-md mx-auto">
-                Giao dịch qua cổng VNPAY đã bị hủy hoặc có lỗi xảy ra trong quá trình xử lý thanh toán.
+                {t('payment.failedDesc')}
               </p>
             </div>
 
             <div className="bg-red-50/60 border border-red-100 rounded-2xl p-4 text-left space-y-2 text-sm">
               <div className="flex justify-between items-center">
-                <span className="text-gray-600">Mã đơn hàng</span>
+                <span className="text-gray-600">{t('payment.orderCode')}</span>
                 <span className="font-mono font-bold text-gray-900">{orderNumber}</span>
               </div>
               {responseCode && (
                 <div className="flex justify-between items-center">
-                  <span className="text-gray-600">Mã phản hồi VNPAY</span>
-                  <span className="font-mono text-red-600 font-bold">{responseCode} (Đã hủy giao dịch)</span>
+                  <span className="text-gray-600">VNPAY Code</span>
+                  <span className="font-mono text-red-600 font-bold">{responseCode}</span>
                 </div>
               )}
             </div>
@@ -147,13 +149,13 @@ export default function PaymentResult() {
                 to="/"
                 className="flex-1 inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-bold py-3 px-4 rounded-xl transition-all"
               >
-                <Home className="w-4 h-4" /> Về trang chủ
+                <Home className="w-4 h-4" /> {t('auth.backHome')}
               </Link>
               <Link
                 to="/booking"
                 className="flex-1 inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-3 px-4 rounded-xl shadow-md shadow-blue-500/20 hover:shadow-lg transition-all"
               >
-                Thử thanh toán lại <ArrowRight className="w-4 h-4" />
+                {t('payment.retryBtn')} <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
           </div>

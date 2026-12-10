@@ -1,8 +1,10 @@
 import { Response, NextFunction } from 'express';
 import TestDrive from '../models/TestDrive';
 import Car from '../models/Car';
+import User from '../models/User';
 import { AuthRequest } from '../middleware/auth';
 import sendEmail from '../utils/sendEmail';
+import { createNotification } from './notificationController';
 
 // @desc    Register for test drive
 // @route   POST /api/test-drives
@@ -89,6 +91,19 @@ export const createTestDrive = async (req: AuthRequest, res: Response, next: Nex
       });
     }
 
+    const staffUsers = await User.find({ role: { $in: ['admin', 'staff'] } });
+    for (const staff of staffUsers) {
+      await createNotification({
+        userId: staff._id.toString(),
+        type: 'test-drive',
+        title: 'Lịch lái thử mới',
+        message: 'Lịch lái thử mới',
+        relatedId: testDrive._id.toString(),
+        relatedModel: 'TestDrive',
+        io
+      });
+    }
+
     res.status(201).json({
       success: true,
       testDrive: populatedDrive,
@@ -159,6 +174,19 @@ export const updateTestDriveStatus = async (req: AuthRequest, res: Response, nex
     const updatedDrive = await TestDrive.findById(req.params.id)
       .populate('car')
       .populate('assignedStaff', 'name email phone');
+
+    const io = req.app.get('io');
+    if (drive.user) {
+      await createNotification({
+        userId: drive.user.toString(),
+        type: 'test-drive',
+        title: 'Cập nhật trạng thái lái thử',
+        message: 'Lịch lái thử của bạn đã được cập nhật trạng thái',
+        relatedId: drive._id.toString(),
+        relatedModel: 'TestDrive',
+        io
+      });
+    }
 
     res.json({
       success: true,

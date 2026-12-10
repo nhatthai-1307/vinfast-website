@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Plus, Pencil, Trash2, X, Save, Car } from 'lucide-react';
 import api from '../../services/api';
 import { toast } from 'react-toastify';
@@ -174,12 +174,12 @@ export default function AdminCars() {
                     <td className="px-5 py-4">{car.seats} chỗ</td>
                     <td className="px-5 py-4">{car.range} km</td>
                     <td className="px-5 py-4">
-                      <span className={`font-bold ${car.stock > 5 ? 'text-green-400' : 'text-red-400'}`}>{car.stock} xe</span>
+                      <span className={`font-bold ${car.stock > 5 ? 'text-emerald-600' : 'text-rose-600'}`}>{car.stock} xe</span>
                     </td>
                     <td className="px-5 py-4">
                       <div className="flex gap-1.5 flex-wrap">
                         {car.isFeatured && <span className="bg-blue-50 text-blue-600 border border-vinfast-blue/30 px-2 py-0.5 rounded text-[9px] font-bold">NỔI BẬT</span>}
-                        {car.isNewest && <span className="bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded text-[9px] font-bold">MỚI</span>}
+                        {car.isNewest && <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded text-[9px] font-bold">MỚI</span>}
                       </div>
                     </td>
                     <td className="px-5 py-4">
@@ -193,7 +193,7 @@ export default function AdminCars() {
                         </button>
                         <button
                           onClick={() => handleDelete(car._id, car.name)}
-                          className="p-1.5 text-gray-500 hover:text-red-400 hover:bg-red-500/5 rounded-lg transition-colors"
+                          className="p-1.5 text-gray-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                           title="Xóa dòng xe"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -365,7 +365,7 @@ export default function AdminCars() {
                               const newColors = form.colors.filter((_: any, idx: number) => idx !== colorIdx);
                               setForm({ ...form, colors: newColors });
                             }}
-                            className="text-red-400 hover:text-red-300 text-xs flex items-center gap-1 font-semibold"
+                            className="text-rose-600 hover:text-rose-700 text-xs flex items-center gap-1 font-semibold"
                           >
                             Xóa màu
                           </button>

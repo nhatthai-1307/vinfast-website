@@ -92,13 +92,62 @@ export const sendOtpEmail = async ({ to, name, otpCode }: SendOtpEmailOptions): 
   }
 };
 
-// Generic sendEmail for order and testDrive notifications
+const sendMailTransport = async (to: string, subject: string, htmlContent: string) => {
+  const emailUser = process.env.EMAIL_USER;
+  const emailPass = process.env.EMAIL_PASS;
+
+  if (emailUser && emailPass && !emailUser.includes('demo') && !emailPass.includes('demo')) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: process.env.EMAIL_HOST || 'smtp.gmail.com',
+        port: Number(process.env.EMAIL_PORT) || 587,
+        secure: Number(process.env.EMAIL_PORT) === 465,
+        auth: { user: emailUser.trim(), pass: emailPass.replace(/\s+/g, '') },
+      });
+      const info = await transporter.sendMail({
+        from: process.env.EMAIL_FROM || `"VinFast Auto" <${emailUser}>`,
+        to,
+        subject,
+        html: htmlContent,
+      });
+      console.log(`[EMAIL GMAIL] 📩 Đã gửi email tới [${to}]. Subject: "${subject}". MessageId: ${info.messageId}`);
+      return true;
+    } catch (err: any) {
+      console.warn(`[EMAIL WARNING] Gửi qua Gmail SMTP không thành công (${err.message}). Đang dùng Ethereal test mailer...`);
+    }
+  }
+
+  try {
+    const testAccount = await nodemailer.createTestAccount();
+    const testTransporter = nodemailer.createTransport({
+      host: testAccount.smtp.host,
+      port: testAccount.smtp.port,
+      secure: testAccount.smtp.secure,
+      auth: { user: testAccount.user, pass: testAccount.pass },
+    });
+    const info = await testTransporter.sendMail({ from: '"VinFast Auto" <no-reply@vinfast.vn>', to, subject, html: htmlContent });
+    const previewUrl = nodemailer.getTestMessageUrl(info);
+    if (previewUrl) console.log(`[EMAIL TEST] 🔗 Mở link này để xem nội dung Email: ${previewUrl}`);
+    return true;
+  } catch (err) {
+    console.error('[EMAIL ERROR] Thất bại khi gửi email fallback:', err);
+    return false;
+  }
+};
+
+export const sendOrderConfirmationEmail = async ({ to, name, orderNumber, carName, depositAmount }: any) => {
+  const html = `<h2>Xác nhận đặt hàng VinFast</h2><p>Chào ${name},</p><p>Đơn hàng <strong>${orderNumber}</strong> cho xe <strong>${carName}</strong> của bạn đã được xác nhận với số tiền cọc là <strong>${depositAmount}</strong> VND.</p>`;
+  return sendMailTransport(to, `[VinFast] Xác nhận đơn hàng ${orderNumber}`, html);
+};
+
+export const sendTestDriveConfirmationEmail = async ({ to, name, carName, date, timeSlot, showroom }: any) => {
+  const html = `<h2>Xác nhận lịch hẹn lái thử</h2><p>Chào ${name},</p><p>Bạn đã đăng ký lái thử xe <strong>${carName}</strong> thành công.</p><p>Thời gian: <strong>${timeSlot}</strong> ngày <strong>${date}</strong>.</p><p>Địa điểm: <strong>${showroom}</strong>.</p>`;
+  return sendMailTransport(to, `[VinFast] Xác nhận lịch hẹn lái thử xe ${carName}`, html);
+};
+
 export const sendEmail = async (options: { email: string; subject: string; message: string; html?: string }): Promise<boolean> => {
-  return sendOtpEmail({
-    to: options.email,
-    name: 'Khách hàng',
-    otpCode: options.message,
-  });
+  const htmlContent = options.html || `<h2>Thông báo từ VinFast</h2><p>${options.message}</p>`;
+  return sendMailTransport(options.email, options.subject, htmlContent);
 };
 
 export default sendEmail;

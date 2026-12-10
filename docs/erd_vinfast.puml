@@ -1,0 +1,253 @@
+@startuml
+title Mô hình Thực thể - Liên kết (ERD) - Hệ thống Website Ô Tô Điện VinFast (MongoDB)
+
+hide empty methods
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam linetype ortho
+skinparam roundcorner 0
+skinparam dpi 180
+skinparam nodesep 95
+skinparam ranksep 115
+skinparam padding 3
+
+skinparam title {
+  FontSize 16
+  FontStyle bold
+  FontColor #111111
+}
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #FFFBF5
+  BorderColor #E0A370
+  ArrowColor #C8783C
+  FontColor #111111
+  FontSize 13
+  AttributeFontColor #111111
+  AttributeFontSize 11
+}
+
+' ==================== ROW 1: USER CONTENT & REALTIME ====================
+class "articles" as articles {
+  <color:#D4A017><&key></color> **_id** : ObjectId
+  title : String
+  <u>slug</u> : String
+  excerpt : String
+  content : String
+  coverImage : String
+  category : String
+  <color:#1D8A99><&info></color> **author** : ObjectId
+  tags : String[]
+  views : Number
+  isPublished : Boolean
+  createdAt : Date
+  updatedAt : Date
+}
+
+class "chatmessages" as chatmessages {
+  <color:#D4A017><&key></color> **_id** : ObjectId
+  roomId : String
+  <color:#1D8A99><&info></color> **sender** : ObjectId
+  senderName : String
+  senderRole : String
+  message : String
+  isRead : Boolean
+  createdAt : Date
+  updatedAt : Date
+}
+
+class "notifications" as notifications {
+  <color:#D4A017><&key></color> **_id** : ObjectId
+  <color:#1D8A99><&info></color> **user** : ObjectId
+  type : String
+  title : String
+  message : String
+  relatedId : String
+  relatedModel : String
+  isRead : Boolean
+  createdAt : Date
+  updatedAt : Date
+}
+
+' ==================== ROW 2: CORE MASTER ENTITIES ====================
+class "users" as users {
+  <color:#D4A017><&key></color> **_id** : ObjectId
+  name : String
+  <u>email</u> : String
+  password : String
+  role : String
+  phone : String
+  avatar : String
+  <color:#1D8A99><&info></color> **favorites** : ObjectId[]
+  isEmailConfirmed : Boolean
+  otpCode : String
+  otpExpiry : Date
+  googleId : String
+  authType : String
+  createdAt : Date
+  updatedAt : Date
+}
+
+class "cars" as cars {
+  <color:#D4A017><&key></color> **_id** : ObjectId
+  <u>name</u> : String
+  <u>slug</u> : String
+  category : String
+  price : Number
+  batteryRentPrice : Number
+  rentalPricePerDay : Number
+  seats : Number
+  range : Number
+  power : Number
+  colors : Object[]
+  images360 : String[]
+  specs : Object
+  description : String
+  videoUrl : String
+  isFeatured : Boolean
+  isNewest : Boolean
+  stock : Number
+  createdAt : Date
+  updatedAt : Date
+}
+
+class "showrooms" as showrooms {
+  <color:#D4A017><&key></color> **_id** : ObjectId
+  name : String
+  type : String
+  address : String
+  city : String
+  phone : String
+  lat : Number
+  lng : Number
+  openHours : String
+  services : String[]
+  chargingPorts : Number
+  isActive : Boolean
+  createdAt : Date
+  updatedAt : Date
+}
+
+class "promotions" as promotions {
+  <color:#D4A017><&key></color> **_id** : ObjectId
+  <u>code</u> : String
+  discountAmount : Number
+  discountPercentage : Number
+  expiryDate : Date
+  isActive : Boolean
+  description : String
+  createdAt : Date
+  updatedAt : Date
+}
+
+' ==================== ROW 3: TRANSACTIONS & INTERACTIONS ====================
+class "reviews" as reviews {
+  <color:#D4A017><&key></color> **_id** : ObjectId
+  <color:#1D8A99><&info></color> **user** : ObjectId
+  <color:#1D8A99><&info></color> **car** : ObjectId
+  rating : Number
+  comment : String
+  images : String[]
+  createdAt : Date
+  updatedAt : Date
+}
+
+class "orders" as orders {
+  <color:#D4A017><&key></color> **_id** : ObjectId
+  <u>orderNumber</u> : String
+  <color:#1D8A99><&info></color> **user** : ObjectId
+  <color:#1D8A99><&info></color> **car** : ObjectId
+  customerInfo : Object
+  selectedColor : String
+  purchaseOption : String
+  paymentMethod : String
+  installmentDetails : Object
+  depositAmount : Number
+  paymentStatus : String
+  vnpayTransactionId : String
+  vnpayBankCode : String
+  vnpayPayDate : String
+  orderStatus : String
+  <color:#1D8A99><&info></color> **showroom** : String
+  createdAt : Date
+  updatedAt : Date
+}
+
+class "testdrives" as testdrives {
+  <color:#D4A017><&key></color> **_id** : ObjectId
+  <color:#1D8A99><&info></color> **user** : ObjectId
+  <color:#1D8A99><&info></color> **car** : ObjectId
+  <color:#1D8A99><&info></color> **assignedStaff** : ObjectId
+  customerInfo : Object
+  date : Date
+  timeSlot : String
+  <color:#1D8A99><&info></color> **showroom** : String
+  status : String
+  createdAt : Date
+  updatedAt : Date
+}
+
+class "rentals" as rentals {
+  <color:#D4A017><&key></color> **_id** : ObjectId
+  <u>rentalNumber</u> : String
+  <color:#1D8A99><&info></color> **user** : ObjectId
+  <color:#1D8A99><&info></color> **car** : ObjectId
+  customerInfo : Object
+  pickupDate : Date
+  returnDate : Date
+  totalDays : Number
+  pricePerDay : Number
+  totalAmount : Number
+  withDriver : Boolean
+  deliveryAddress : String
+  pickupLocation : String
+  selectedColor : String
+  status : String
+  depositPaid : Number
+  paymentGateway : String
+  <color:#1D8A99><&info></color> **voucherCode** : String
+  discountAmount : Number
+  notes : String
+  createdAt : Date
+  updatedAt : Date
+}
+
+' ==================== LAYOUT HINTS ====================
+articles -[hidden]right- chatmessages
+chatmessages -[hidden]right- notifications
+
+cars -[hidden]right- showrooms
+showrooms -[hidden]right- promotions
+
+reviews -[hidden]right- orders
+orders -[hidden]right- testdrives
+testdrives -[hidden]right- rentals
+
+' ==================== RELATIONSHIPS ====================
+' users -> Row 1
+users "1" -up-o{ articles : "đăng bài"
+users "1" -up-o{ chatmessages : "gửi tin"
+users "1" -up-o{ notifications : "nhận thông báo"
+
+' Row 2: favorites (N - N)
+users }o-right-o{ cars : "yêu thích"
+
+' users -> Row 3
+users "1" --o{ reviews : "đánh giá"
+users "1" --o{ orders : "đặt cọc"
+users "1" --o{ testdrives : "lái thử / phụ trách"
+users "1" --o{ rentals : "thuê xe"
+
+' cars -> Row 3
+cars "1" --o{ reviews : "xe đánh giá"
+cars "1" --o{ orders : "xe đặt mua"
+cars "1" --o{ testdrives : "xe lái thử"
+cars "1" --o{ rentals : "xe cho thuê"
+
+' showrooms & promotions -> Row 3
+showrooms "1" --o{ orders : "điểm nhận xe"
+showrooms "1" --o{ testdrives : "điểm lái thử"
+promotions "1" --o{ rentals : "áp dụng voucher"
+
+@enduml

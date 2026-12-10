@@ -7,9 +7,12 @@ export default function RealtimeNotificationListener() {
   const { user } = useAuthStore();
 
   useEffect(() => {
+    const socketUrl = import.meta.env.VITE_API_URL?.replace('/api', '') || 'http://localhost:5000';
+    const currentUserId = user?.id || (user as any)?._id;
+
     // Connect to Socket.io server
-    const socket = io('/', {
-      transports: ['websocket'],
+    const socket = io(socketUrl, {
+      transports: ['websocket', 'polling'],
     });
 
     socket.on('connect', () => {
@@ -38,7 +41,7 @@ export default function RealtimeNotificationListener() {
 
     // 3. Listen for order status updates (for Customers)
     socket.on('orderStatusUpdated', (data) => {
-      if (user && user.id === data.userId) {
+      if (currentUserId && currentUserId === data.userId) {
         let statusText = 'đang xử lý';
         if (data.status === 'confirmed') statusText = 'đã xác nhận';
         if (data.status === 'shipping') statusText = 'đang bàn giao showroom';
@@ -49,6 +52,13 @@ export default function RealtimeNotificationListener() {
           `🚗 Đơn hàng cọc ${data.orderNumber} của quý khách ${statusText.toUpperCase()}`,
           { autoClose: 10000, position: 'top-left' }
         );
+      }
+    });
+
+    // 4. Listen for generic notifications
+    socket.on('newNotification', (data) => {
+      if (currentUserId && currentUserId === data.userId) {
+        toast.info(data.notification.title, { autoClose: 5000, position: 'bottom-right' });
       }
     });
 

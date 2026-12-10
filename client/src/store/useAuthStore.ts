@@ -28,16 +28,27 @@ interface AuthState {
   register: (userData: any) => Promise<RegisterResult>;
   verifyOtp: (payload: { email: string; otpCode: string }) => Promise<boolean>;
   resendOtp: (email: string) => Promise<{ success: boolean; otpCode?: string; message?: string }>;
+  loginWithGoogle: (data: { credential?: string; token?: string; email?: string; name?: string; avatar?: string; googleId?: string }) => Promise<{ success: boolean; message?: string }>;
   logout: () => Promise<void>;
   updateProfile: (details: any) => Promise<boolean>;
+  changePassword: (payload: { currentPassword: string; newPassword: string }) => Promise<{ success: boolean; message?: string }>;
+  forgotPassword: (email: string) => Promise<{ success: boolean; message?: string }>;
+  resetPassword: (payload: { email: string; resetToken: string; newPassword: string }) => Promise<{ success: boolean; message?: string }>;
   clearError: () => void;
 }
 
+const normalizeUser = (u: any): User | null => {
+  if (!u) return null;
+  return {
+    ...u,
+    id: u.id || u._id,
+  };
+};
+
 export const useAuthStore = create<AuthState>((set) => {
   // Read initial values from localStorage
-  const initialUser = localStorage.getItem('user') 
-    ? JSON.parse(localStorage.getItem('user')!) 
-    : null;
+  const rawUser = localStorage.getItem('user');
+  const initialUser = rawUser ? normalizeUser(JSON.parse(rawUser)) : null;
   const initialToken = localStorage.getItem('accessToken');
 
   // Listen to auth-expired event from API interceptor
@@ -53,17 +64,38 @@ export const useAuthStore = create<AuthState>((set) => {
     loading: false,
     error: null,
 
+    loginWithGoogle: async (googleData) => {
+      set({ loading: true, error: null });
+      try {
+        const res = await api.post('/auth/google', googleData);
+        const { accessToken, refreshToken, user } = res.data;
+        const normalized = normalizeUser(user);
+
+        localStorage.setItem('accessToken', accessToken);
+        localStorage.setItem('refreshToken', refreshToken);
+        localStorage.setItem('user', JSON.stringify(normalized));
+
+        set({ user: normalized, accessToken, loading: false });
+        return { success: true };
+      } catch (err: any) {
+        const errMsg = err.response?.data?.message || 'Đăng nhập Google thất bại';
+        set({ error: errMsg, loading: false });
+        return { success: false, message: errMsg };
+      }
+    },
+
     login: async (credentials) => {
       set({ loading: true, error: null });
       try {
         const res = await api.post('/auth/login', credentials);
         const { accessToken, refreshToken, user } = res.data;
+        const normalized = normalizeUser(user);
 
         localStorage.setItem('accessToken', accessToken);
         localStorage.setItem('refreshToken', refreshToken);
-        localStorage.setItem('user', JSON.stringify(user));
+        localStorage.setItem('user', JSON.stringify(normalized));
 
-        set({ user, accessToken, loading: false });
+        set({ user: normalized, accessToken, loading: false });
         return { success: true };
       } catch (err: any) {
         if (err.response?.data?.requireOtp) {
@@ -163,6 +195,46 @@ export const useAuthStore = create<AuthState>((set) => {
       }
     },
 
+    changePassword: async ({ currentPassword, newPassword }) => {
+      set({ loading: true, error: null });
+      try {
+        const res = await api.put('/auth/change-password', { currentPassword, newPassword });
+        set({ loading: false });
+        return { success: true, message: res.data.message };
+      } catch (err: any) {
+        const errMsg = err.response?.data?.message || 'Đổi mật khẩu thất bại';
+        set({ error: errMsg, loading: false });
+        return { success: false, message: errMsg };
+      }
+    },
+
+    forgotPassword: async (email) => {
+      set({ loading: true, error: null });
+      try {
+        const res = await api.post('/auth/forgot-password', { email });
+        set({ loading: false });
+        return { success: true, message: res.data.message, devOtp: res.data.devOtp };
+      } catch (err: any) {
+        const errMsg = err.response?.data?.message || 'Không thể gửi yêu cầu đặt lại mật khẩu';
+        set({ error: errMsg, loading: false });
+        return { success: false, message: errMsg };
+      }
+    },
+
+    resetPassword: async ({ email, resetToken, newPassword }) => {
+      set({ loading: true, error: null });
+      try {
+        const res = await api.post('/auth/reset-password', { email, resetToken, newPassword });
+        set({ loading: false });
+        return { success: true, message: res.data.message };
+      } catch (err: any) {
+        const errMsg = err.response?.data?.message || 'Đặt lại mật khẩu thất bại';
+        set({ error: errMsg, loading: false });
+        return { success: false, message: errMsg };
+      }
+    },
+
     clearError: () => set({ error: null }),
   };
 });
+

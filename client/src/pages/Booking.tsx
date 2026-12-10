@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useCartStore } from '../store/useCartStore';
 import { useAuthStore } from '../store/useAuthStore';
+import { useLanguageStore } from '../store/useLanguageStore';
 import {
   ShieldCheck, ArrowLeft, CreditCard, CheckCircle2, QrCode,
   Banknote, Smartphone, Tag, ChevronRight, AlertCircle, Car, Zap,
@@ -32,6 +34,7 @@ const SHOWROOMS = [
 
 export default function Booking() {
   const navigate = useNavigate();
+  const { t } = useLanguageStore();
   const [searchParams] = useSearchParams();
   const isPreview = searchParams.get('step') === 'success' || searchParams.get('preview') === 'success';
 
@@ -39,16 +42,36 @@ export default function Booking() {
   const {
     selectedCar, selectedColor, orderType, purchaseOption, paymentMethod,
     paymentGateway, installmentDetails, showroom, depositAmount,
-    setOrderType, setPurchaseOption, setPaymentMethod, setPaymentGateway,
+    setBookingCar, setOrderType, setPurchaseOption, setPaymentMethod, setPaymentGateway,
     setInstallmentDetails, setShowroom, clearBooking,
   } = useCartStore();
 
+  const carIdParam = searchParams.get('carId');
+
   useEffect(() => {
-    if (!selectedCar && !isPreview) {
+    if (carIdParam && (!selectedCar || selectedCar._id !== carIdParam)) {
+      api.get('/cars').then(res => {
+        const list = res.data.cars || res.data || [];
+        const found = list.find((c: any) => c._id === carIdParam || c.slug === carIdParam);
+        if (found) {
+          setBookingCar(found);
+        } else if (!selectedCar && !isPreview) {
+          toast.warning('Vui lòng chọn dòng xe trước');
+          navigate('/cars');
+        }
+      }).catch(() => {
+        if (!selectedCar && !isPreview) {
+          navigate('/cars');
+        }
+      });
+      return;
+    }
+
+    if (!selectedCar && !isPreview && !carIdParam) {
       toast.warning('Vui lòng chọn dòng xe trước');
       navigate('/cars');
     }
-  }, [selectedCar, isPreview, navigate]);
+  }, [selectedCar, isPreview, carIdParam, setBookingCar, navigate]);
 
   const [customerName,    setCustomerName]    = useState(user?.name  || '');
   const [customerEmail,   setCustomerEmail]   = useState(user?.email || '');
@@ -84,8 +107,8 @@ export default function Booking() {
       setCountdown(600);
       return;
     }
-    const t = setInterval(() => setCountdown(p => p - 1), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setCountdown(p => p - 1), 1000);
+    return () => clearInterval(timer);
   }, [step, countdown]);
 
   const mm = String(Math.floor(countdown / 60)).padStart(2, '0');
@@ -127,11 +150,43 @@ export default function Booking() {
     }
   };
 
-  // ── Submit → Proceed to QR payment / confirmation
+  // ── Submit → Proceed to MoMo Sandbox or QR payment
   const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customerName || !customerEmail || !customerPhone) {
       toast.error('Vui lòng điền đầy đủ thông tin khách hàng');
+      return;
+    }
+
+    if (paymentGateway === 'momo') {
+      setSubmitting(true);
+      try {
+        const res = await api.post('/payment/momo/create', {
+          carId: selectedCar?._id,
+          selectedColor: selectedColor?.name,
+          purchaseOption,
+          paymentMethod: isFull ? 'full-payment' : paymentMethod,
+          installmentDetails: paymentMethod === 'installment' ? installmentDetails : undefined,
+          showroom,
+          depositAmount: finalAmount,
+          customerInfo: {
+            name: customerName,
+            email: customerEmail,
+            phone: customerPhone,
+            address: customerAddress || 'Chưa cung cấp',
+            idCard: customerIdCard || '000000000000',
+          },
+        });
+        if (res.data?.payUrl) {
+          window.location.href = res.data.payUrl;
+          return;
+        }
+        toast.error(res.data?.message || 'Không thể mở cổng thanh toán MoMo');
+      } catch (err: any) {
+        toast.error(err.response?.data?.message || 'Lỗi kết nối cổng MoMo Sandbox');
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
 
@@ -197,80 +252,95 @@ export default function Booking() {
     const displayTrx = 'TRX-' + (Date.now().toString().slice(-8) || '84920194');
 
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4 sm:p-6 py-12">
+      <motion.div
+        initial={{ opacity: 0, y: 15 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+        className="min-h-screen bg-gray-50 flex items-center justify-center p-4 sm:p-6 py-12"
+      >
         <div className="max-w-xl w-full text-center space-y-6">
-          <div className="w-24 h-24 bg-emerald-500/10 border-4 border-emerald-500/30 rounded-full flex items-center justify-center mx-auto animate-bounce">
+          <motion.div
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
+            className="w-24 h-24 bg-emerald-500/10 border-4 border-emerald-500/30 rounded-full flex items-center justify-center mx-auto shadow-sm"
+          >
             <CheckCircle2 className="w-12 h-12 text-emerald-600" />
-          </div>
+          </motion.div>
 
-          <div>
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, delay: 0.15 }}
+          >
             <span className="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-2">
-              Giao dịch thanh toán hoàn tất
+              {t('booking.paymentStatus')}
             </span>
             <h2 className="text-3xl font-black text-gray-900 tracking-tight">
-              {isFull ? '🎉 MUA XE THÀNH CÔNG!' : '✅ ĐẶT CỌC THÀNH CÔNG!'}
+              {isFull ? t('booking.successHeadingFull') : t('booking.successHeadingDeposit')}
             </h2>
             <p className="text-gray-500 text-sm mt-2 max-w-md mx-auto">
-              Cảm ơn quý khách đã hoàn tất đặt cọc xe VinFast. Thông tin giao dịch đã được hệ thống ghi nhận và gửi hóa đơn điện tử về email của bạn.
+              {t('booking.successDesc')}
             </p>
-          </div>
+          </motion.div>
 
           {/* Detailed Receipt Box matching thesis description */}
-          <div className="bg-white border border-gray-200 rounded-3xl p-6 sm:p-8 text-left space-y-4 shadow-sm">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.2 }}
+            className="bg-white border border-gray-200 rounded-3xl p-6 sm:p-8 text-left space-y-4 shadow-sm"
+          >
             <div className="flex justify-between items-center pb-3 border-b border-gray-100 text-sm">
-              <span className="text-gray-500 font-medium">Mã đơn hàng</span>
+              <span className="text-gray-500 font-medium">{t('booking.orderNumber')}</span>
               <span className="font-extrabold text-blue-600 font-mono text-base">{displayOrderId}</span>
             </div>
             <div className="flex justify-between items-center text-sm">
-              <span className="text-gray-500 font-medium">Mã giao dịch</span>
+              <span className="text-gray-500 font-medium">{t('booking.trxNumber')}</span>
               <span className="font-mono text-gray-700 font-bold">{displayTrx}</span>
             </div>
             <div className="flex justify-between items-center text-sm">
-              <span className="text-gray-500 font-medium">Phương thức thanh toán</span>
+              <span className="text-gray-500 font-medium">{t('booking.paymentMethod')}</span>
               <span className="font-bold text-gray-900">
                 {paymentGateway === 'momo' ? 'Ví điện tử MoMo (QR Pay)' : 'Chuyển khoản VietQR (Vietcombank)'}
               </span>
             </div>
             <div className="flex justify-between items-center text-sm">
-              <span className="text-gray-500 font-medium">Dòng xe & Phiên bản</span>
+              <span className="text-gray-500 font-medium">{t('booking.vehicleVersion')}</span>
               <span className="font-bold text-gray-900">{displayCarName} ({displayColor})</span>
             </div>
             <div className="flex justify-between items-center text-sm">
-              <span className="text-gray-500 font-medium">Showroom nhận xe</span>
+              <span className="text-gray-500 font-medium">{t('booking.deliveryShowroom')}</span>
               <span className="text-gray-900 font-medium text-right max-w-[240px] truncate">{displayShowroom}</span>
             </div>
             <div className="flex justify-between items-center text-sm">
-              <span className="text-gray-500 font-medium">Hình thức giao dịch</span>
+              <span className="text-gray-500 font-medium">{t('booking.transactionType')}</span>
               <span className={`font-bold ${isFull ? 'text-emerald-600' : 'text-blue-600'}`}>
-                {isFull ? 'Mua trực tuyến (Thanh toán đầy đủ)' : 'Đặt cọc giữ xe'}
+                {isFull ? t('booking.fullOrder') : t('booking.depositOrder')}
               </span>
             </div>
             <div className="flex justify-between items-center text-sm pt-3 border-t border-gray-100">
-              <span className="text-gray-600 font-bold">Số tiền đã thanh toán</span>
+              <span className="text-gray-600 font-bold">{t('booking.amountPaid')}</span>
               <span className="font-black text-emerald-600 text-lg">{fmt(displayAmount)}</span>
             </div>
             <div className="flex justify-between items-center text-sm">
-              <span className="text-gray-500 font-medium">Trạng thái thanh toán</span>
+              <span className="text-gray-500 font-medium">{t('booking.paymentStatus')}</span>
               <span className="inline-flex items-center gap-1.5 font-bold text-emerald-700 text-xs bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" /> ĐÃ THANH TOÁN THÀNH CÔNG
+                <ShieldCheck className="w-4 h-4 text-emerald-600" /> {t('booking.statusCompleted')}
               </span>
             </div>
-          </div>
-
-          <p className="text-xs text-gray-400">
-            Chuyên viên tư vấn VinFast sẽ liên hệ trong vòng 24h làm việc để tiến hành làm hợp đồng mua bán và hẹn lịch nhận xe.
-          </p>
+          </motion.div>
 
           <div className="flex flex-col sm:flex-row gap-3 pt-1">
             <Link to="/profile" className="flex-1 btn-electric py-3.5 text-xs font-bold text-center inline-flex items-center justify-center gap-2">
-              Xem đơn hàng trong hồ sơ
+              {t('rental.viewMyBookings')}
             </Link>
-            <Link to="/" className="flex-1 bg-white border border-gray-200 hover:bg-gray-50 py-3.5 rounded-xl text-xs font-bold text-gray-800 transition-colors text-center inline-flex items-center justify-center gap-2 shadow-sm">
-              <Home className="w-4 h-4 text-gray-500" /> Về trang chủ
+            <Link to="/" className="flex-1 bg-white border border-gray-200 hover:bg-gray-50 active:scale-[0.985] py-3.5 rounded-xl text-xs font-bold text-gray-800 transition-all text-center inline-flex items-center justify-center gap-2 shadow-sm">
+              <Home className="w-4 h-4 text-gray-500" /> {t('auth.backHome')}
             </Link>
           </div>
         </div>
-      </div>
+      </motion.div>
     );
   }
 
@@ -280,44 +350,54 @@ export default function Booking() {
   if (step === 2) {
     const gatewayInfo: Record<string, { name: string; color: string; icon: string; note: string }> = {
       momo: {
-        name: 'Ví MoMo',
+        name: t('booking.momoLabel'),
         color: 'text-pink-600',
         icon: '💜',
-        note: 'Mở app MoMo → Quét mã QR → Xác nhận thanh toán',
+        note: t('booking.momoNote'),
       },
       'bank-transfer': {
-        name: 'Chuyển khoản Ngân hàng (Vietcombank)',
+        name: t('booking.bankTransferLabel'),
         color: 'text-emerald-700',
         icon: '🏦',
-        note: 'Mở app ngân hàng bất kỳ → Quét mã VietQR để thanh toán',
+        note: t('booking.bankNote'),
       },
     };
     const gw = gatewayInfo[paymentGateway] || gatewayInfo['bank-transfer'];
 
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+      <motion.div
+        initial={{ opacity: 0, y: 15 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        className="min-h-screen bg-gray-50 flex items-center justify-center p-4"
+      >
         <div className="max-w-md w-full space-y-5">
           {/* Header */}
           <div className="text-center">
             <p className="text-[10px] text-gray-500 uppercase font-bold mb-1">
-              {gw.icon} Thanh toán qua {gw.name}
+              {gw.icon} {t('booking.payVia')} {gw.name}
             </p>
-            <h2 className="text-2xl font-extrabold text-gray-900">QUÉT MÃ QR THANH TOÁN</h2>
+            <h2 className="text-2xl font-extrabold text-gray-900">{t('booking.scanQrTitle')}</h2>
             <p className={`text-xs font-semibold mt-1 ${gw.color}`}>{gw.note}</p>
           </div>
 
           {/* Countdown */}
           <div className="flex justify-center">
-            <div className={`bg-white border rounded-xl px-6 py-3 text-center ${countdown < 60 ? 'border-red-500/40' : 'border-gray-200'}`}>
-              <p className="text-[10px] text-gray-500 uppercase">Phiên thanh toán hết hạn sau</p>
-              <p className={`text-3xl font-extrabold font-mono mt-1 ${countdown < 60 ? 'text-red-400 animate-pulse' : 'text-blue-600'}`}>
+            <div className={`bg-white border rounded-xl px-6 py-3 text-center transition-colors duration-300 ${countdown < 60 ? 'border-rose-400 bg-rose-50/50' : 'border-gray-200'}`}>
+              <p className="text-[10px] text-gray-500 uppercase">{t('booking.expiresIn')}</p>
+              <p className={`text-3xl font-extrabold font-mono mt-1 ${countdown < 60 ? 'text-rose-600' : 'text-blue-600'}`}>
                 {mm}:{ss}
               </p>
             </div>
           </div>
 
           {/* QR Code */}
-          <div className="bg-white rounded-2xl p-5 flex flex-col items-center gap-3 mx-auto max-w-xs border border-gray-100 shadow-sm">
+          <motion.div
+            initial={{ scale: 0.95, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ duration: 0.3, delay: 0.1 }}
+            className="bg-white rounded-2xl p-5 flex flex-col items-center gap-3 mx-auto max-w-xs border border-gray-100 shadow-sm"
+          >
             <img
               src={
                 paymentGateway === 'momo'
@@ -332,38 +412,38 @@ export default function Booking() {
                 {paymentGateway === 'momo' ? 'VÍ MOMO: 0912 345 678' : 'VIETCOMBANK: 1037 849 900'}
               </p>
               <p className="text-[11px] text-gray-500 font-medium">
-                Chủ tài khoản: <strong className="text-gray-900">CÔNG TY CỔ PHẦN VINFAST</strong>
+                {t('booking.accountHolder')} <strong className="text-gray-900">CÔNG TY CỔ PHẦN VINFAST</strong>
               </p>
               <p className="text-[10px] text-blue-600 font-semibold">
-                Nội dung: VF COC XE {customerPhone.slice(-4)}
+                {t('booking.transferNote')} VF COC XE {customerPhone.slice(-4)}
               </p>
             </div>
-          </div>
+          </motion.div>
 
           {/* Payment summary */}
-          <div className="bg-white border border-gray-200 rounded-2xl p-4 space-y-2.5">
+          <div className="bg-white border border-gray-200 rounded-2xl p-4 space-y-2.5 shadow-sm">
             <div className="flex justify-between text-xs">
-              <span className="text-gray-500">Dòng xe</span>
+              <span className="text-gray-500">{t('footer.cars')}</span>
               <span className="font-bold text-gray-900">{selectedCar?.name}</span>
             </div>
             <div className="flex justify-between text-xs">
-              <span className="text-gray-500">Loại đơn hàng</span>
-              <span className={`font-bold ${isFull ? 'text-green-400' : 'text-yellow-400'}`}>
-                {isFull ? 'Mua ngay' : 'Đặt cọc giữ xe'}
+              <span className="text-gray-500">{t('booking.transactionType')}</span>
+              <span className={`font-bold ${isFull ? 'text-emerald-600' : 'text-amber-600'}`}>
+                {isFull ? t('booking.fullOrder') : t('booking.depositOrder')}
               </span>
             </div>
             <div className="flex justify-between text-xs">
-              <span className="text-gray-500">Màu xe</span>
+              <span className="text-gray-500">{t('detail.colorExterior')}</span>
               <span className="text-gray-900">{selectedColor?.name || '—'}</span>
             </div>
             {discountAmt > 0 && (
               <div className="flex justify-between text-xs">
-                <span className="text-gray-500">Giảm giá voucher</span>
-                <span className="text-green-400 font-bold">- {fmt(discountAmt)}</span>
+                <span className="text-gray-500">{t('rental.voucher')}</span>
+                <span className="text-emerald-600 font-bold">- {fmt(discountAmt)}</span>
               </div>
             )}
             <div className="border-t border-gray-100 pt-2.5 flex justify-between">
-              <span className="text-xs font-bold text-gray-900">SỐ TIỀN THANH TOÁN</span>
+              <span className="text-xs font-bold text-gray-900">{t('booking.amountPaid')}</span>
               <span className="text-lg font-extrabold text-blue-600">{fmt(finalAmount)}</span>
             </div>
           </div>
@@ -371,35 +451,34 @@ export default function Booking() {
           <div className="flex gap-3">
             <button
               onClick={() => { setStep(1); setCountdown(600); }}
-              className="bg-gray-50 border border-gray-200 hover:bg-gray-100 px-5 rounded-xl text-xs font-bold text-gray-900 transition-colors"
+              className="bg-gray-50 border border-gray-200 hover:bg-gray-100 active:scale-[0.985] px-5 rounded-xl text-xs font-bold text-gray-900 transition-all"
             >
-              Quay lại
+              {t('rental.backBtn')}
             </button>
             <button
               onClick={handleConfirmPayment}
               disabled={submitting}
-              className="flex-1 btn-electric py-3 text-xs font-bold"
+              className="flex-1 btn-electric py-3 text-xs font-bold shadow-md shadow-blue-500/20"
             >
               {submitting ? (
                 <span className="flex items-center justify-center gap-2">
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Đang xử lý...
+                  ...
                 </span>
               ) : (
                 <span className="flex items-center justify-center gap-2">
                   <CheckCircle2 className="w-4 h-4" />
-                  Tôi đã thanh toán xong
+                  {t('rental.iPaidBtn')}
                 </span>
               )}
             </button>
           </div>
 
           <p className="text-center text-[10px] text-gray-400 flex items-center justify-center gap-1">
-            <Lock className="w-3 h-3" />
-            Giao dịch được mã hoá SSL 256-bit • An toàn & Bảo mật
+            <Lock className="w-3 h-3" /> SSL 256-bit Secure
           </p>
         </div>
-      </div>
+      </motion.div>
     );
   }
 
@@ -407,14 +486,19 @@ export default function Booking() {
   // STEP 1 – FORM
   // =========================================================
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 text-gray-900">
+    <motion.div
+      initial={{ opacity: 0, y: 15 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+      className="max-w-4xl mx-auto px-4 sm:px-6 py-12 text-gray-900"
+    >
       {/* Back */}
       <Link to={`/cars/${selectedCar?.slug}`} className="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-900 mb-8 transition-colors">
-        <ArrowLeft className="w-4 h-4" /> Quay lại chi tiết xe
+        <ArrowLeft className="w-4 h-4" /> {t('booking.backDetail')}
       </Link>
 
       <h1 className="text-2xl sm:text-4xl font-extrabold uppercase tracking-wider mb-8">
-        ĐẶT MUA XE <span className="text-blue-600">{selectedCar?.name}</span>
+        {t('booking.title')}: <span className="text-blue-600">{selectedCar?.name}</span>
       </h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
@@ -424,7 +508,7 @@ export default function Booking() {
           {/* ── ORDER TYPE PICKER ── */}
           <div className="bg-white border border-gray-100 rounded-2xl p-5 space-y-3">
             <h3 className="text-xs font-extrabold uppercase text-gray-600 flex items-center gap-2">
-              <Car className="w-4 h-4 text-blue-600" /> Hình thức mua xe
+              <Car className="w-4 h-4 text-blue-600" /> {t('booking.orderType')}
             </h3>
             <div className="grid grid-cols-2 gap-3">
               {/* Deposit */}
@@ -433,16 +517,16 @@ export default function Booking() {
                 onClick={() => setOrderType('deposit')}
                 className={`p-4 rounded-xl border-2 text-left transition-all ${
                   orderType === 'deposit'
-                    ? 'border-yellow-500 bg-yellow-500/10'
+                    ? 'border-amber-500 bg-amber-50'
                     : 'border-gray-100 hover:border-gray-200'
                 }`}
               >
-                <p className="text-yellow-400 font-extrabold text-sm mb-1">Đặt Cọc Giữ Xe</p>
+                <p className="text-amber-800 font-extrabold text-sm mb-1">{t('booking.depositOrder')}</p>
                 <p className="text-[10px] text-gray-500">
-                  Thanh toán một phần ({fmt(depositAmount)}) để giữ xe, số còn lại thanh toán khi nhận xe.
+                  {t('booking.depositDesc')}
                 </p>
-                <p className="text-[10px] text-yellow-400 font-bold mt-1.5">
-                  Chỉ cần: {fmt(depositAmount)}
+                <p className="text-[10px] text-amber-700 font-bold mt-1.5">
+                  {t('booking.onlyNeed')} {fmt(depositAmount)}
                 </p>
               </button>
               {/* Full Purchase */}
@@ -451,19 +535,19 @@ export default function Booking() {
                 onClick={() => setOrderType('full-purchase')}
                 className={`p-4 rounded-xl border-2 text-left transition-all relative ${
                   orderType === 'full-purchase'
-                    ? 'border-green-500 bg-green-500/10'
+                    ? 'border-emerald-500 bg-emerald-50'
                     : 'border-gray-100 hover:border-gray-200'
                 }`}
               >
-                <span className="absolute top-2 right-2 bg-green-500 text-gray-900 text-[8px] font-extrabold px-1.5 py-0.5 rounded">
-                  MUA NGAY
+                <span className="absolute top-2 right-2 bg-emerald-600 text-white text-[8px] font-extrabold px-1.5 py-0.5 rounded">
+                  ONLINE
                 </span>
-                <p className="text-green-400 font-extrabold text-sm mb-1">Mua Trực Tuyến</p>
+                <p className="text-emerald-800 font-extrabold text-sm mb-1">{t('booking.fullOrder')}</p>
                 <p className="text-[10px] text-gray-500">
-                  Thanh toán toàn bộ giá xe online. Nhận xe tại showroom hoặc giao tận nơi (HCM & HN).
+                  {t('booking.fullDesc')}
                 </p>
-                <p className="text-[10px] text-green-400 font-bold mt-1.5">
-                  Tổng: {fmt(carPrice)}
+                <p className="text-[10px] text-emerald-700 font-bold mt-1.5">
+                  {t('booking.totalLabel')} {fmt(carPrice)}
                 </p>
               </button>
             </div>
@@ -471,12 +555,12 @@ export default function Booking() {
             {/* Online payment gateway */}
             <div className="pt-2">
               <p className="text-[10px] text-gray-500 font-bold uppercase mb-2">
-                Phương thức thanh toán trực tuyến {orderType === 'deposit' ? '(Tiền cọc)' : '(Toàn bộ)'}
+                {t('booking.paymentMethod')} {orderType === 'deposit' ? t('booking.depositSuffix') : t('booking.fullSuffix')}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { key: 'bank-transfer', label: 'Chuyển khoản liên ngân hàng (QR)', icon: <Banknote className="w-5 h-5" />, desc: 'Hỗ trợ tất cả ngân hàng Việt Nam' },
-                  { key: 'momo',          label: 'Ví điện tử MoMo (QR Pay)',        icon: <Smartphone className="w-5 h-5" />, desc: 'Quét mã qua app MoMo tức thì' },
+                  { key: 'bank-transfer', label: t('booking.bankTransferLabel'), icon: <Banknote className="w-5 h-5" />, desc: t('booking.bankTransferDesc') },
+                  { key: 'momo',          label: t('booking.momoLabel'),        icon: <Smartphone className="w-5 h-5" />, desc: t('booking.momoDesc') },
                 ].map(gw => (
                   <button
                     key={gw.key}
@@ -503,11 +587,11 @@ export default function Booking() {
             {/* Remainder options if deposit */}
             {orderType === 'deposit' && (
               <div className="pt-2">
-                <p className="text-[10px] text-gray-500 font-bold uppercase mb-2">Hình thức thanh toán phần còn lại (khi nhận xe)</p>
+                <p className="text-[10px] text-gray-500 font-bold uppercase mb-2">{t('booking.paymentMethod')}</p>
                 <div className="grid grid-cols-2 gap-2">
                   {[
-                    { key: 'full-payment',  label: '💰 Trả thẳng', desc: 'Thanh toán 1 lần khi nhận xe' },
-                    { key: 'installment',   label: '📅 Trả góp',   desc: 'Vay ngân hàng theo tháng' },
+                    { key: 'full-payment',  label: `💰 ${t('booking.payFullRemains')}` },
+                    { key: 'installment',   label: `📅 ${t('booking.payInstallmentRemains')}` },
                   ].map(m => (
                     <button
                       key={m.key}
@@ -520,7 +604,6 @@ export default function Booking() {
                       }`}
                     >
                       <p className="text-xs font-bold text-gray-900">{m.label}</p>
-                      <p className="text-[10px] text-gray-500">{m.desc}</p>
                     </button>
                   ))}
                 </div>
@@ -531,12 +614,12 @@ export default function Booking() {
           {/* ── Purchase Option (pin) ── */}
           <div className="bg-white border border-gray-100 rounded-2xl p-5 space-y-3">
             <h3 className="text-xs font-extrabold uppercase text-gray-600 flex items-center gap-2">
-              <Zap className="w-4 h-4 text-blue-600" /> Gói pin
+              <Zap className="w-4 h-4 text-blue-600" /> {t('booking.batteryPackage')}
             </h3>
             <div className="grid grid-cols-2 gap-3">
               {[
-                { key: 'rent-battery', label: '🔋 Thuê pin', desc: `${fmt(selectedCar?.batteryRentPrice ?? 1500000)}/tháng • Mua xe giá thấp hơn` },
-                { key: 'buy-battery',  label: '💎 Mua pin',  desc: 'Sở hữu hoàn toàn, không phí hàng tháng' },
+                { key: 'rent-battery', label: `🔋 ${t('detail.rentBattery')}`, desc: t('booking.rentBatteryDesc') },
+                { key: 'buy-battery',  label: `💎 ${t('detail.includedBattery')}`,  desc: t('booking.buyBatteryDesc') },
               ].map(o => (
                 <button
                   key={o.key}
@@ -557,7 +640,7 @@ export default function Booking() {
 
           {/* ── Showroom ── */}
           <div className="bg-white border border-gray-100 rounded-2xl p-5 space-y-3">
-            <h3 className="text-xs font-extrabold uppercase text-gray-600">📍 Chọn showroom nhận xe</h3>
+            <h3 className="text-xs font-extrabold uppercase text-gray-600">📍 {t('booking.selectShowroom')}</h3>
             <select
               value={showroom}
               onChange={e => setShowroom(e.target.value)}
@@ -569,14 +652,14 @@ export default function Booking() {
 
           {/* ── Customer Info ── */}
           <div className="bg-white border border-gray-100 rounded-2xl p-5 space-y-4">
-            <h3 className="text-xs font-extrabold uppercase text-gray-600">👤 Thông tin khách hàng</h3>
+            <h3 className="text-xs font-extrabold uppercase text-gray-600">👤 {t('booking.customerInfo')}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
-                { label: 'Họ và tên *', val: customerName, set: setCustomerName, type: 'text', required: true },
-                { label: 'Số điện thoại *', val: customerPhone, set: setCustomerPhone, type: 'tel', required: true },
-                { label: 'Địa chỉ email *', val: customerEmail, set: setCustomerEmail, type: 'email', required: true, full: true },
-                { label: 'Địa chỉ giao xe', val: customerAddress, set: setCustomerAddress, type: 'text', required: false, full: true },
-                { label: 'CCCD / CMND', val: customerIdCard, set: setCustomerIdCard, type: 'text', required: false },
+                { label: `${t('auth.fullName')} *`, val: customerName, set: setCustomerName, type: 'text', required: true },
+                { label: `${t('auth.phone')} *`, val: customerPhone, set: setCustomerPhone, type: 'tel', required: true },
+                { label: `${t('auth.email')} *`, val: customerEmail, set: setCustomerEmail, type: 'email', required: true, full: true },
+                { label: t('booking.deliveryAddrLabel'), val: customerAddress, set: setCustomerAddress, type: 'text', required: false, full: true },
+                { label: t('booking.idCardLabel'), val: customerIdCard, set: setCustomerIdCard, type: 'text', required: false },
               ].map(f => (
                 <div key={f.label} className={f.full ? 'sm:col-span-2' : ''}>
                   <label className="text-[10px] text-gray-500 font-bold uppercase block mb-1">{f.label}</label>
@@ -595,7 +678,7 @@ export default function Booking() {
           {/* ── Voucher ── */}
           <div className="bg-white border border-gray-100 rounded-2xl p-5 space-y-3">
             <h3 className="text-xs font-extrabold uppercase text-gray-600 flex items-center gap-2">
-              <Tag className="w-4 h-4 text-blue-600" /> Mã giảm giá
+              <Tag className="w-4 h-4 text-blue-600" /> {t('detail.voucher')}
             </h3>
             <div className="flex gap-2">
               <input
@@ -611,16 +694,16 @@ export default function Booking() {
                 disabled={voucherLoading}
                 className="bg-blue-100 border border-blue-300 hover:bg-blue-100 text-blue-600 px-4 rounded-lg text-xs font-bold transition-colors"
               >
-                {voucherLoading ? '...' : 'Áp dụng'}
+                {voucherLoading ? '...' : t('detail.apply')}
               </button>
             </div>
             {discountAmt > 0 && (
               <p className="text-[10px] text-green-400 font-bold flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                Đã áp dụng – giảm {fmt(discountAmt)}
+                {t('booking.voucherApplied')} {fmt(discountAmt)}
               </p>
             )}
-            <p className="text-[10px] text-gray-400">Demo: <span className="text-blue-600">VINFAST10</span> (10%) • <span className="text-blue-600">VF2026</span> (50 triệu) • <span className="text-blue-600">KHANH2026</span> (20 triệu)</p>
+            <p className="text-[10px] text-gray-400">Demo: <span className="text-blue-600">VINFAST10</span> (10%) • <span className="text-blue-600">VF2026</span> (50M) • <span className="text-blue-600">KHANH2026</span> (20M)</p>
           </div>
 
           <button
@@ -631,12 +714,12 @@ export default function Booking() {
             {submitting ? (
               <span className="flex items-center justify-center gap-2">
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                Đang xử lý...
+                {t('booking.processing')}
               </span>
             ) : (
               <span className="flex items-center justify-center gap-2">
                 <CreditCard className="w-5 h-5" />
-                {isFull ? 'Tiến hành thanh toán' : 'Xác nhận đặt cọc giữ xe'}
+                {isFull ? t('booking.btnSubmit') : t('booking.depositOrder')}
                 <ChevronRight className="w-4 h-4" />
               </span>
             )}
@@ -644,14 +727,14 @@ export default function Booking() {
 
           <p className="text-center text-[10px] text-gray-400 flex items-center justify-center gap-1">
             <Lock className="w-3 h-3" />
-            Bảo mật SSL 256-bit • Thông tin của bạn được mã hoá hoàn toàn
+            {t('booking.sslNote')}
           </p>
         </form>
 
         {/* ── Right: Order Summary ── */}
         <div className="lg:col-span-2 space-y-4">
           <div className="bg-white border border-gray-100 rounded-2xl p-5 space-y-4 sticky top-24">
-            <h3 className="text-xs font-extrabold uppercase text-gray-600">📋 Tóm tắt đơn hàng</h3>
+            <h3 className="text-xs font-extrabold uppercase text-gray-600">📋 {t('booking.summaryTitle')}</h3>
 
             {/* Car image */}
             <img
@@ -662,11 +745,11 @@ export default function Booking() {
 
             <div className="space-y-2 text-xs">
               <div className="flex justify-between">
-                <span className="text-gray-500">Dòng xe</span>
+                <span className="text-gray-500">{t('footer.cars')}</span>
                 <span className="font-bold text-gray-900">{selectedCar?.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500">Màu xe</span>
+                <span className="text-gray-500">{t('detail.colorExterior')}</span>
                 <div className="flex items-center gap-1.5">
                   {selectedColor && (
                     <div className="w-3 h-3 rounded-full border border-gray-200" style={{ backgroundColor: selectedColor.code }} />
@@ -675,38 +758,38 @@ export default function Booking() {
                 </div>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500">Gói pin</span>
+                <span className="text-gray-500">{t('detail.batteryOption')}</span>
                 <span className="text-blue-600 font-bold">
-                  {purchaseOption === 'buy-battery' ? 'Mua pin' : 'Thuê pin'}
+                  {purchaseOption === 'buy-battery' ? t('detail.includedBattery') : t('detail.rentBattery')}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500">Showroom nhận xe</span>
+                <span className="text-gray-500">Showroom</span>
                 <span className="text-gray-900 text-right max-w-[160px]">{showroom.split(',')[0]}</span>
               </div>
 
               <div className="border-t border-gray-100 pt-2 mt-2 space-y-1.5">
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Giá niêm yết</span>
+                  <span className="text-gray-500">{t('booking.priceLabel')}</span>
                   <span className="text-gray-900">{fmt(carPrice)}</span>
                 </div>
                 {discountAmt > 0 && (
                   <div className="flex justify-between">
-                    <span className="text-gray-500">Voucher giảm</span>
-                    <span className="text-green-400 font-bold">- {fmt(discountAmt)}</span>
+                    <span className="text-gray-500">Voucher</span>
+                    <span className="text-emerald-600 font-bold">- {fmt(discountAmt)}</span>
                   </div>
                 )}
                 <div className="border-t border-gray-100 pt-2 flex justify-between items-center">
                   <span className="font-extrabold text-gray-900">
-                    {isFull ? 'Cần thanh toán ngay' : 'Số tiền đặt cọc'}
+                    {isFull ? t('rental.totalAmount') : t('rental.depositAmount')}
                   </span>
-                  <span className={`text-xl font-extrabold ${isFull ? 'text-green-400' : 'text-yellow-400'}`}>
+                  <span className={`text-xl font-extrabold ${isFull ? 'text-emerald-600' : 'text-amber-600'}`}>
                     {fmt(finalAmount)}
                   </span>
                 </div>
                 {!isFull && (
                   <div className="flex justify-between text-[10px]">
-                    <span className="text-gray-500">Còn lại khi nhận xe</span>
+                    <span className="text-gray-500">{t('booking.remainingLabel')}</span>
                     <span className="text-gray-600">{fmt(carPrice - finalAmount)}</span>
                   </div>
                 )}
@@ -716,10 +799,10 @@ export default function Booking() {
             {/* Trust badges */}
             <div className="border-t border-gray-100 pt-4 grid grid-cols-2 gap-2">
               {[
-                { icon: <ShieldCheck className="w-4 h-4 text-blue-600" />, text: 'Bảo hành 10 năm' },
-                { icon: <CheckCircle2 className="w-4 h-4 text-green-400" />, text: 'Sạc miễn phí 3 năm' },
-                { icon: <Lock className="w-4 h-4 text-yellow-400" />, text: 'Thanh toán an toàn' },
-                { icon: <AlertCircle className="w-4 h-4 text-blue-400" />, text: 'Hoàn cọc nếu hủy' },
+                { icon: <ShieldCheck className="w-4 h-4 text-blue-600" />, text: t('booking.warranty10Years') },
+                { icon: <CheckCircle2 className="w-4 h-4 text-emerald-600" />, text: t('booking.freeChargingYears') },
+                { icon: <Lock className="w-4 h-4 text-amber-600" />, text: t('booking.secureCheckout') },
+                { icon: <AlertCircle className="w-4 h-4 text-blue-600" />, text: t('booking.refundablePolicy') },
               ].map(b => (
                 <div key={b.text} className="flex items-center gap-1.5 text-[10px] text-gray-600">
                   {b.icon} {b.text}
@@ -729,6 +812,6 @@ export default function Booking() {
           </div>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
